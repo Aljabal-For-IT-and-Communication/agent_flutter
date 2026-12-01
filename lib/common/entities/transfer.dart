@@ -224,6 +224,9 @@ class AgentRechargeRecordData {
   int? id;
   String? phone;
   String? businessName;
+  int? performedByAgentId;
+  String? performedByName;
+  String? reference;
 
   AgentRechargeRecordData(
       {this.amount,
@@ -233,7 +236,10 @@ class AgentRechargeRecordData {
       this.firstName,
       this.id,
       this.phone,
-      this.businessName});
+      this.businessName,
+      this.performedByAgentId,
+      this.performedByName,
+      this.reference});
 
   AgentRechargeRecordData.fromJson(Map<String, dynamic> json) {
     amount = json['amount']?.toString();
@@ -244,6 +250,16 @@ class AgentRechargeRecordData {
     id = json['id'];
     phone = json['phone'];
     businessName = json['business_name'];
+    performedByAgentId = json['performed_by_agent_id'];
+    performedByName = json['performed_by_name'];
+    reference = json['reference'];
+  }
+
+  String? get performedBy {
+    final agentId = performedByAgentId;
+    if (agentId == null) return null;
+    final name = performedByName?.trim();
+    return name != null && name.isNotEmpty ? name : '#$agentId';
   }
 
   Map<String, dynamic> toJson() {
@@ -256,6 +272,11 @@ class AgentRechargeRecordData {
     data['id'] = this.id;
     data['business_name'] = this.businessName;
     data['phone'] = this.phone;
+    if (performedByAgentId != null) {
+      data['performed_by_agent_id'] = performedByAgentId;
+      data['performed_by_name'] = performedByName;
+      data['reference'] = reference;
+    }
     return data;
   }
 }

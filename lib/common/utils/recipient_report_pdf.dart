@@ -9,8 +9,9 @@ class RecipientReportRow {
       {required this.amount,
       required this.createdAt,
       this.collectType = '',
-      this.rechargeType = ''});
-  final String amount, createdAt, collectType, rechargeType;
+      this.rechargeType = '',
+      this.performedBy = ''});
+  final String amount, createdAt, collectType, rechargeType, performedBy;
 }
 
 /// Kept separate from the native print dialog so pagination and layout can be tested.
@@ -26,6 +27,7 @@ Future<Uint8List> buildRecipientReportPdf({
   final logo = await rootBundle.load('assets/icons/logo1.png');
   final document = pw.Document(title: title, author: 'Alafdal');
   final direction = isArabic ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+  final hasDelegatedRows = rows.any((row) => row.performedBy.isNotEmpty);
   final total = sumReportAmounts(rows.map((row) => row.amount));
   final collectionTotals = <String, List<String>>{};
   final rechargeTotals = <String, List<String>>{};
@@ -110,14 +112,17 @@ Future<Uint8List> buildRecipientReportPdf({
               '${translate('Amount')} (LYD)',
               translate('Collect Type'),
               translate('Recharge Type'),
-              translate('Date')
+              translate('Date'),
+              if (hasDelegatedRows) translate('Performed by'),
             ],
             rows
                 .map((row) => [
                       row.amount,
                       row.collectType.isEmpty ? '-' : row.collectType,
                       row.rechargeType.isEmpty ? '-' : row.rechargeType,
-                      date(row.createdAt)
+                      date(row.createdAt),
+                      if (hasDelegatedRows)
+                        row.performedBy.isEmpty ? '-' : row.performedBy,
                     ])
                 .toList()),
       if (collectionTotals.isNotEmpty || rechargeTotals.isNotEmpty) ...[

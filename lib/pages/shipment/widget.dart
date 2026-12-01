@@ -1,5 +1,6 @@
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/utils/utils.dart';
+import 'package:app/pages/recharge_coverage/view.dart' show showCoverageReceipt;
 import 'package:app/pages/shipment/bloc.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -20,7 +21,8 @@ class BuildListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
+    final performedBy = item.performedBy;
+    final reference = item.reference;
     return GestureDetector(
       onTap: () {
         // Navigator.of(context).pushNamed(AppRoutes.MessageDetail,arguments: item);
@@ -102,6 +104,32 @@ class BuildListItem extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (performedBy != null)
+                  SizedBox(
+                    width: 170.w,
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 8.h),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${'Performed by'.tr()}: $performedBy',
+                            style: TextStyle(
+                              color: AppColors.primaryText,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                          if (reference != null && reference.isNotEmpty)
+                            TextButton(
+                              onPressed: () =>
+                                  showCoverageReceipt(context, reference),
+                              child: Text('View receipt'.tr()),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
             Column(

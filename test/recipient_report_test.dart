@@ -340,6 +340,68 @@ void main() {
     });
   }
 
+  testWidgets('child shipment shows the parent and opens the shared receipt',
+      (tester) async {
+    const reference = 'b2d1a59f-28e2-4aec-b249-cff92d50b717';
+    final h = await _pump(tester, 'shipment');
+    respond = (request) async {
+      if (request.containsKey('reference')) {
+        return {
+          'code': 0,
+          'data': {
+            'reference': reference,
+            'status': 'posted',
+            'recharge_id': 2,
+            'amount': '200',
+            'created_at': '2026-09-01T10:30:00+02:00',
+            'available_balance': '240',
+            'amount_owed': '275',
+          },
+        };
+      }
+      return {
+        'code': 0,
+        'total_amount': '300',
+        'data': [
+          {
+            'id': 2,
+            'amount': '200',
+            'business_name': 'Shop One',
+            'phone': '0922222222',
+            'created_at': '2026-09-01T10:30:00+02:00',
+            'performed_by_agent_id': 10,
+            'performed_by_name': 'Sara Agent',
+            'reference': reference,
+          },
+          {
+            'id': 1,
+            'amount': '100',
+            'business_name': 'Shop One',
+            'phone': '0922222222',
+            'created_at': '2026-09-01T09:30:00+02:00',
+          },
+        ],
+      };
+    };
+    h.pos();
+    await tester.pumpAndSettle();
+    await tester.runAsync(h.search);
+    await tester.pumpAndSettle();
+    expect(find.text('Performed by: Sara Agent'), findsOneWidget);
+    expect(h.total, '300');
+    final viewReceipt = find.text('View receipt');
+    expect(viewReceipt, findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -220));
+    await tester.pumpAndSettle();
+    await tester.tap(viewReceipt);
+    await tester.pumpAndSettle();
+    expect(calls.last['reference'], reference);
+    expect(find.text('Recharge posted'), findsOneWidget);
+    expect(find.text(reference), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final language in ['en', 'ar']) {
     test('multipage $language PDF uses the real builder and bundled assets',
         () async {
@@ -367,7 +429,12 @@ void main() {
                     createdAt: '2026-09-01T08:30:00Z',
                     collectType: language == 'ar' ? 'نقدي' : 'Cash',
                     rechargeType:
-                        language == 'ar' ? 'شحن عادي' : 'Regular recharge')
+                        language == 'ar' ? 'شحن عادي' : 'Regular recharge',
+                    performedBy: kind == 'shipment' && i % 8 == 0
+                        ? (language == 'ar'
+                            ? 'سارة محمد عبد الله الطويل'
+                            : 'Sara Mohammed Abdullah Al Taweel')
+                        : '')
             ],
             isArabic: language == 'ar',
             translate: (key) => labels[key] as String? ?? key);

@@ -182,7 +182,8 @@ class Logic {
               amount: item.amount ?? '0',
               createdAt: item.createdAt ?? '',
               collectType: item.collectTypeName ?? '',
-              rechargeType: item.rechargeTypeName ?? ''))
+              rechargeType: item.rechargeTypeName ?? '',
+              performedBy: item.performedBy ?? ''))
           .toList();
       // Do not print a partial or inconsistent export as though it were complete.
       if (sumReportAmounts(rows.map((row) => row.amount)) !=
