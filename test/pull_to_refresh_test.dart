@@ -81,12 +81,19 @@ void main() {
               'indebtedness': '0',
               'max_indebtedness': '100'
             };
+          case 'sale_point_wallet':
+            data = {
+              'sale_point_id': 1,
+              'balance': '$revision.125',
+              'history': []
+            };
           case 'sale_point_list':
           case 'sale_point_picker_list':
             data = [
               {
                 'id': 1,
                 'business_name': 'Store $revision',
+                'is_pos': true,
                 'first_name': 'Owner',
                 'phone': '0922222222',
                 'balance': '$revision',
@@ -152,7 +159,7 @@ void main() {
     ),
     'sale-point detail': (
       () => const SalePointDetailPage(),
-      ['sale_point_list']
+      ['sale_point_list', 'sale_point_wallet']
     ),
     'account statement': (
       () => const AccountStatementPage(),
@@ -189,7 +196,8 @@ void main() {
         await _pump(tester, entry.value.$1(),
             platform: platform,
             arguments: entry.key == 'sale-point detail'
-                ? SalePointData(id: 1, businessName: 'Old store', balance: '0')
+                ? SalePointData(
+                    id: 1, isPos: true, businessName: 'Old store', balance: '0')
                 : null);
         calls.clear();
         revision = 2;
@@ -206,6 +214,9 @@ void main() {
           expect(card.item.businessName, 'Store 2');
           expect(card.item.balance, '2');
           expect(card.item.lastRechargeAmount, '2');
+          expect(card.walletBalance, '2.125');
+          expect(calls['sale_point_wallet']!.single.data,
+              {'sale_point_id': 1, 'balance_only': true});
         }
         if (entry.key == 'home') {
           final context = tester.element(find.byType(HomePage));
@@ -225,6 +236,105 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
     }
+  }
+
+  testWidgets('personal accounts never request or display a wallet view',
+      (tester) async {
+    await _pump(tester, const SalePointDetailPage(),
+        arguments: SalePointData.fromJson({'id': 1, 'is_pos': false}));
+    expect(calls, isEmpty);
+    expect(find.text('Wallet balance'), findsNothing);
+    expect(find.text('Wallet history'), findsNothing);
+  });
+
+  for (final language in ['en', 'ar']) {
+    testWidgets(
+        'read-only POS wallet history paginates and refreshes in $language',
+        (tester) async {
+      final ar = language == 'ar';
+      final item = SalePointData.fromJson({
+        'id': 1,
+        'is_pos': true,
+        'business_name': ar ? 'سوق النور للمواد الغذائية' : 'Al Noor Market'
+      });
+      await _pump(tester, const SalePointDetailPage(),
+          arguments: item, locale: Locale(language));
+      expect(find.text(ar ? '1.125 نقطة' : '1.125 Points'), findsOneWidget);
+      final history = find.text(ar ? 'سجل المحفظة' : 'Wallet history');
+      await tester.ensureVisible(history);
+      await tester.pumpAndSettle();
+      handlers['sale_point_wallet'] = (request) async {
+        final more = request.data['before_id'] != null;
+        return {
+          'code': 0,
+          'data': {
+            'sale_point_id': 1,
+            'balance': '53.215',
+            if (!more) 'next_before_id': 3,
+            'history': [
+              if (!more) ...[
+                {
+                  'id': 4,
+                  'type': 'Recharge',
+                  'amount': '4.215',
+                  'created_at': '2026-12-02T10:00:00Z'
+                },
+                {
+                  'id': 3,
+                  'type': 'Points transfer',
+                  'amount': '-1',
+                  'created_at': '2026-12-01T10:00:00Z'
+                },
+              ] else
+                {
+                  'id': 2,
+                  'type': 'Gift',
+                  'amount': '50',
+                  'created_at': '2026-11-30T10:00:00Z'
+                },
+            ],
+          }
+        };
+      };
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      expect(find.text(ar ? 'عرض فقط' : 'View only'), findsOneWidget);
+      expect(find.text(ar ? '53.215 نقطة' : '53.215 Points'), findsOneWidget);
+      expect(find.text(ar ? '-1 نقطة' : '-1 Points'), findsOneWidget);
+      expect(find.text(ar ? 'ربح الشحن' : 'Recharge profit'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(ActionButtonsGrid), findsNothing);
+      final more = find.text(ar ? 'عرض المزيد' : 'Load more');
+      await tester.ensureVisible(more);
+      await tester.tap(more);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(calls.keys, ['sale_point_wallet']);
+      expect(calls['sale_point_wallet']!.map((r) => r.data), [
+        {'sale_point_id': 1, 'balance_only': true},
+        {'sale_point_id': 1},
+        {'sale_point_id': 1, 'before_id': 3},
+      ]);
+      expect(find.text(ar ? 'هدية' : 'Gift'), findsOneWidget);
+      expect(more, findsNothing);
+      handlers['sale_point_wallet'] = (_) async => {'code': 1, 'data': null};
+      await _pull(tester);
+      expect(calls['sale_point_wallet']!.last.data, {'sale_point_id': 1});
+      expect(find.text(ar ? 'هدية' : 'Gift'), findsNothing);
+      expect(find.text(ar ? '53.215 نقطة' : '53.215 Points'), findsNothing);
+      handlers.clear();
+      await tester.tap(find.text(ar ? 'إعادة المحاولة' : 'Retry'));
+      await tester.pumpAndSettle();
+      expect(
+          find.text(ar
+              ? 'لا توجد معاملات في المحفظة بعد'
+              : 'No wallet transactions yet'),
+          findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+      expect(find.text(ar ? '1.125 نقطة' : '1.125 Points'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets(
@@ -423,6 +533,7 @@ Future<void> _pull(WidgetTester tester) async {
 
 Future<void> _pump(WidgetTester tester, Widget page,
     {Object? arguments,
+    Locale locale = const Locale('en'),
     TargetPlatform platform = TargetPlatform.android}) async {
   tester.view.physicalSize = const Size(375, 812);
   tester.view.devicePixelRatio = 1;
@@ -432,7 +543,7 @@ Future<void> _pump(WidgetTester tester, Widget page,
     supportedLocales: const [Locale('en'), Locale('ar')],
     path: 'assets/translations',
     assetLoader: const _TranslationLoader(),
-    startLocale: const Locale('en'),
+    startLocale: locale,
     saveLocale: false,
     child: Builder(
         builder: (context) => MultiBlocProvider(

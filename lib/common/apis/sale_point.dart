@@ -207,6 +207,21 @@ class SalePointAPI {
     return SalePointPasswordResponseEntity.fromJson(response);
   }
 
+  static Future<SalePointWallet> wallet(int salePointId,
+      {bool balanceOnly = false, int? beforeId}) async {
+    final response = await HttpUtil().post('agent/sale_point_wallet', data: {
+      'sale_point_id': salePointId,
+      if (balanceOnly) 'balance_only': true,
+      if (beforeId != null) 'before_id': beforeId,
+    });
+    if (response['code'] != 0) throw StateError('Wallet unavailable');
+    final wallet = SalePointWallet.fromJson(response['data']);
+    if (wallet.salePointId != salePointId) {
+      throw const FormatException('Wallet sale point mismatch');
+    }
+    return wallet;
+  }
+
   static Future<WalletPasswordResponseEntity> getWalletPassword({
     SalePointIdRequestEntity? params,
   }) async {

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'widget.dart';
+import 'wallet_history.dart';
 
 class SalePointDetailPage extends StatefulWidget {
   const SalePointDetailPage({Key? key}) : super(key: key);
@@ -20,6 +21,9 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
   late SalePointData _item;
   bool _isEditing = false;
   int _refreshVersion = 0;
+  int _walletVersion = 0;
+  String? _walletBalance;
+  bool _walletLoading = false;
 
   late TextEditingController _firstName;
   late TextEditingController _middleName;
@@ -42,7 +46,52 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
       _machineNumber = TextEditingController(text: _item.machineNumber ?? '');
       _address = TextEditingController(text: _item.address ?? '');
       _didInit = true;
+      _refreshWallet();
     }
+  }
+
+  Future<void> _refreshWallet() async {
+    if (!_item.hasWalletView) return;
+    final version = ++_walletVersion;
+    setState(() => _walletLoading = true);
+    String? balance;
+    try {
+      balance =
+          (await SalePointAPI.wallet(_item.id!, balanceOnly: true)).balance;
+    } catch (_) {
+      // Never show a failed balance lookup as zero.
+    }
+    if (mounted && version == _walletVersion) _updateWalletBalance(balance);
+  }
+
+  void _updateWalletBalance(String? balance) {
+    if (!mounted) return;
+    setState(() {
+      ++_walletVersion;
+      _walletBalance = balance;
+      _walletLoading = false;
+    });
+  }
+
+  void _openWalletHistory() {
+    if (!_item.hasWalletView || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => WalletHistoryPage(
+        salePointId: _item.id!,
+        name: _item.businessName ?? _item.firstName ?? '',
+        onBalance: _updateWalletBalance,
+      ),
+    ));
+  }
+
+  Future<void> _refreshPoint({bool refreshDetails = false}) async {
+    await Future.wait([
+      _refreshLatestActivity(refreshDetails: refreshDetails),
+      _refreshWallet(),
+    ]);
   }
 
   @override
@@ -112,9 +161,8 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
       body: Container(
         color: AppColors.primaryBackground,
         child: FormScrollView(
-          onRefresh: _isEditing
-              ? null
-              : () => _refreshLatestActivity(refreshDetails: true),
+          onRefresh:
+              _isEditing ? null : () => _refreshPoint(refreshDetails: true),
           slivers: [
             SliverToBoxAdapter(child: DetailAppBar(item: _item)),
             SliverPadding(
@@ -124,7 +172,12 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Info card
-                    SalePointInfoCard(item: _item, balance: balance),
+                    SalePointInfoCard(
+                      item: _item,
+                      balance: balance,
+                      walletBalance: _walletBalance,
+                      walletLoading: _walletLoading,
+                    ),
                     SizedBox(height: 16.h),
 
                     // Edit section
@@ -172,6 +225,7 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
                       item: _item,
                       isEditing: _isEditing,
                       onToggleEdit: _toggleEditing,
+                      onWalletHistory: _openWalletHistory,
                       onStatusChanged: () {
                         setState(() {});
                       },
@@ -202,7 +256,7 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
                                 (currentBalance - amount).toStringAsFixed(2);
                           }
                         });
-                        _refreshLatestActivity();
+                        _refreshPoint();
                       },
                     ),
                     SizedBox(height: 24.h),

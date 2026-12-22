@@ -90,8 +90,15 @@ class DetailAppBar extends StatelessWidget {
 class SalePointInfoCard extends StatelessWidget {
   final SalePointData item;
   final double balance;
-  const SalePointInfoCard({Key? key, required this.item, required this.balance})
-      : super(key: key);
+  final String? walletBalance;
+  final bool walletLoading;
+  const SalePointInfoCard({
+    super.key,
+    required this.item,
+    required this.balance,
+    this.walletBalance,
+    this.walletLoading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +190,16 @@ class SalePointInfoCard extends StatelessWidget {
           _row('Last collect amount'.tr(),
               _activityAmount(item.lastCollectAmount)),
           _row('Last collect date'.tr(), _activityDate(item.lastCollectAt)),
+          if (item.hasWalletView)
+            _row(
+              'Wallet balance'.tr(),
+              walletLoading
+                  ? '…'
+                  : walletBalance == null
+                      ? 'Unavailable'.tr()
+                      : '$walletBalance ${'Points'.tr()}',
+              valueColor: AppColors.primaryElement,
+            ),
           SizedBox(height: 8.h),
           // Balance / Indebtedness
           Row(
@@ -540,6 +557,7 @@ class ActionButtonsGrid extends StatelessWidget {
   final SalePointData item;
   final bool isEditing;
   final VoidCallback onToggleEdit;
+  final VoidCallback onWalletHistory;
   final VoidCallback? onStatusChanged;
   final void Function(Map<String, dynamic> result)? onTransactionResult;
 
@@ -548,6 +566,7 @@ class ActionButtonsGrid extends StatelessWidget {
     required this.item,
     required this.isEditing,
     required this.onToggleEdit,
+    required this.onWalletHistory,
     this.onStatusChanged,
     this.onTransactionResult,
   }) : super(key: key);
@@ -572,6 +591,13 @@ class ActionButtonsGrid extends StatelessWidget {
           color: isActive ? Colors.orange : AppColors.primarySuccess,
           onTap: () => _toggleStatus(context),
         ),
+        if (item.hasWalletView)
+          _ActionButton(
+            icon: Icons.history,
+            label: 'Wallet history'.tr(),
+            color: AppColors.primaryElement,
+            onTap: onWalletHistory,
+          ),
         _ActionButton(
           icon: Icons.account_balance_wallet_outlined,
           label: 'Collect'.tr(),

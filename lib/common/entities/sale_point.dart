@@ -28,6 +28,8 @@ class SalePointResponseEntity {
 }
 
 class SalePointData {
+  bool isPos;
+  bool get hasWalletView => isPos && (id ?? 0) > 0;
   String? avatar;
   String? balance;
   String? businessName;
@@ -51,7 +53,8 @@ class SalePointData {
   int? status;
 
   SalePointData(
-      {this.avatar,
+      {this.isPos = false,
+      this.avatar,
       this.balance,
       this.businessName,
       this.address,
@@ -73,7 +76,8 @@ class SalePointData {
       this.city,
       this.status});
 
-  SalePointData.fromJson(Map<String, dynamic> json) {
+  SalePointData.fromJson(Map<String, dynamic> json)
+      : isPos = json['is_pos'] == true || json['is_pos'] == 1 {
     avatar = json['avatar'];
     balance = json['balance']?.toString();
     machineNumber = json['machine_number'];
@@ -105,6 +109,7 @@ class SalePointData {
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
+    data['is_pos'] = isPos;
     data['avatar'] = this.avatar;
     data['balance'] = this.balance;
     data['business_name'] = this.businessName;
@@ -248,6 +253,32 @@ class SalePointIdRequestEntity {
   Map<String, dynamic> toJson() => {
         "sale_point_id": salePointId,
       };
+}
+
+class SalePointWallet {
+  SalePointWallet.fromJson(Map<String, dynamic> json)
+      : salePointId = json['sale_point_id'] as int,
+        balance = json['balance'] as String,
+        history = (json['history'] as List)
+            .map((row) => WalletEntry.fromJson(row as Map<String, dynamic>))
+            .toList(growable: false),
+        nextBeforeId = json['next_before_id'] as int?;
+
+  final int salePointId;
+  final String balance;
+  final List<WalletEntry> history;
+  final int? nextBeforeId;
+}
+
+class WalletEntry {
+  WalletEntry.fromJson(Map<String, dynamic> json)
+      : type = json['type'] as String,
+        amount = json['amount'] as String,
+        createdAt = json['created_at'] as String?;
+
+  final String type;
+  final String amount;
+  final String? createdAt;
 }
 
 class WalletPasswordResponseEntity {
