@@ -60,7 +60,7 @@ String _formattedListDate(String? value) {
   try {
     return timeFormated(value);
   } catch (_) {
-    return value!;
+    return replaceArabicNumbers(value!);
   }
 }
 

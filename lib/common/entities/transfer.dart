@@ -1,3 +1,4 @@
+import 'package:app/common/utils/date.dart';
 import 'package:dio/dio.dart';
 
 class ShippingOperationResponseEntity {
@@ -136,8 +137,8 @@ class TransferRecordListRequestEntity {
         "category": category,
         "id": id,
         "page": page,
-        if (startDate != null) "start_date": startDate,
-        if (endDate != null) "end_date": endDate,
+        if (startDate != null) "start_date": replaceArabicNumbers(startDate!),
+        if (endDate != null) "end_date": replaceArabicNumbers(endDate!),
       };
 }
 

@@ -26,18 +26,36 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
   DateTime? lastPostCalled;
   bool _isRefreshing = false;
 
+  bool _validRange(CollectionWhatState state, {bool allowAll = false}) {
+    final start = replaceArabicNumbers(state.startDate ?? '');
+    final end = replaceArabicNumbers(state.endDate ?? '');
+    if (allowAll && start.isEmpty && end.isEmpty) return true;
+    if (start.isEmpty || end.isEmpty) {
+      toastInfo(
+          msg: (start.isEmpty
+                  ? 'please select date from'
+                  : 'please select date to')
+              .tr());
+      return false;
+    }
+    // Picker values are fixed-width yyyy-MM-dd HH:mm:ss.
+    if (start.compareTo(end) > 0) {
+      toastInfo(msg: 'date from not After date to!'.tr());
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _refresh() async {
     if (_isRefreshing) return;
+    if (!_validRange(context.read<CollectionWhatBloc>().state,
+        allowAll: true)) {
+      return;
+    }
     _isRefreshing = true;
     lastPostCalled = null;
     try {
-      final state = context.read<CollectionWhatBloc>().state;
-      final entity = DateRequestEntity()
-        ..startDate = replaceArabicNumbers(state.startDate ?? '')
-        ..endDate = replaceArabicNumbers(state.endDate ?? '')
-        ..page = 0;
-      await Logic(context: context)
-          .postTransferCollection(entity, refresh: true);
+      await Logic(context: context).postTransferCollection(refresh: true);
     } finally {
       _isRefreshing = false;
     }
@@ -46,17 +64,11 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
   @override
   void initState() {
     super.initState();
+    // The bloc is shared across route visits. Reset filters with the rows.
+    context.read<CollectionWhatBloc>().add(const CollectionOpened());
     Future.delayed(Duration.zero, () {
       if (mounted) {
-        context
-            .read<CollectionWhatBloc>()
-            .add(AgentCollectRecordListChanged([]));
-        context.read<CollectionWhatBloc>().add(IsMoreChanged(false));
-        DateRequestEntity entity = DateRequestEntity();
-        entity.startDate = "";
-        entity.endDate = "";
-        entity.page = 0;
-        Logic(context: context).postTransferCollection(entity);
+        Logic(context: context).postTransferCollection();
       }
     });
     scrollController.addListener(() {
@@ -71,16 +83,8 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
           scrollController.position.maxScrollExtent) {
         if (lastPostCalled == null ||
             DateTime.now().difference(lastPostCalled!) > Duration(seconds: 2)) {
-          setState(() {
-            lastPostCalled = DateTime.now();
-          });
-          context.read<CollectionWhatBloc>().add(IsMoreChanged(true));
-          final state = context.read<CollectionWhatBloc>().state;
-          DateRequestEntity entity = DateRequestEntity();
-          entity.startDate = state.startDate;
-          entity.endDate = state.endDate;
-          entity.page = state.agentCollectRecordList.length;
-          Logic(context: context).postTransferCollection(entity);
+          lastPostCalled = DateTime.now();
+          Logic(context: context).postTransferCollection(loadMore: true);
         }
       }
     });
@@ -139,7 +143,9 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                           ),
                           Container(
                             child: Text(
-                              "${state.amount} LYD",
+                              (state.amount ?? '').isEmpty
+                                  ? '—'
+                                  : "${state.amount} LYD",
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: AppColors.primaryGreen,
@@ -174,20 +180,21 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                 children: [
                                   GestureDetector(
                                     onTap: () {
-                                      final fmt =
-                                          DateFormat('yyyy-MM-dd HH:mm:ss');
-                                      final initial = (state.startDate !=
-                                                  null &&
-                                              state.startDate!.isNotEmpty)
-                                          ? (() {
-                                              try {
-                                                return fmt
-                                                    .parse(state.startDate!);
-                                              } catch (_) {
-                                                return DateTime.now();
-                                              }
-                                            })()
-                                          : DateTime.now();
+                                      final fmt = DateFormat(
+                                          'yyyy-MM-dd HH:mm:ss', 'en');
+                                      final initial =
+                                          (state.startDate != null &&
+                                                  state.startDate!.isNotEmpty)
+                                              ? (() {
+                                                  try {
+                                                    return fmt.parse(
+                                                        replaceArabicNumbers(
+                                                            state.startDate!));
+                                                  } catch (_) {
+                                                    return DateTime.now();
+                                                  }
+                                                })()
+                                              : DateTime.now();
                                       DatePicker.showDateTimePicker(
                                         context,
                                         showTitleActions: true,
@@ -198,8 +205,8 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                         onConfirm: (date) {
                                           // format: 2006-01-02 15:04:05
                                           final formatted =
-                                              DateFormat('yyyy-MM-dd HH:mm:ss')
-                                                  .format(date);
+                                              replaceArabicNumbers(
+                                                  fmt.format(date));
                                           context
                                               .read<CollectionWhatBloc>()
                                               .add(StartDateChanged(formatted));
@@ -257,14 +264,15 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                 children: [
                                   GestureDetector(
                                     onTap: () {
-                                      final fmt =
-                                          DateFormat('yyyy-MM-dd HH:mm:ss');
+                                      final fmt = DateFormat(
+                                          'yyyy-MM-dd HH:mm:ss', 'en');
                                       final initial = (state.endDate != null &&
                                               state.endDate!.isNotEmpty)
                                           ? (() {
                                               try {
-                                                return fmt
-                                                    .parse(state.endDate!);
+                                                return fmt.parse(
+                                                    replaceArabicNumbers(
+                                                        state.endDate!));
                                               } catch (_) {
                                                 return DateTime.now();
                                               }
@@ -279,8 +287,8 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                         },
                                         onConfirm: (date) {
                                           final formatted =
-                                              DateFormat('yyyy-MM-dd HH:mm:ss')
-                                                  .format(date);
+                                              replaceArabicNumbers(
+                                                  fmt.format(date));
                                           context
                                               .read<CollectionWhatBloc>()
                                               .add(EndDateChanged(formatted));
@@ -336,37 +344,9 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                           ),
                           GestureDetector(
                             onTap: () {
-                              if (state.startDate == "") {
-                                toastInfo(msg: "please select date from".tr());
-                                return;
-                              }
-                              if (state.endDate == "") {
-                                toastInfo(msg: "please select date to".tr());
-                                return;
-                              }
-                              final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
-                              DateTime date1 = fmt.parse(state.startDate!);
-                              DateTime date2 = fmt.parse(state.endDate!);
-                              if (date1.isAfter(date2)) {
-                                toastInfo(
-                                    msg: "date from not After date to!".tr());
-                                return;
-                              }
-
-                              context
-                                  .read<CollectionWhatBloc>()
-                                  .add(AgentCollectRecordListChanged([]));
-                              context
-                                  .read<CollectionWhatBloc>()
-                                  .add(IsMoreChanged(false));
-                              DateRequestEntity entity = DateRequestEntity();
-                              entity.startDate =
-                                  replaceArabicNumbers(state.startDate ?? "");
-                              entity.endDate =
-                                  replaceArabicNumbers(state.endDate ?? "");
-                              entity.page = 0;
-                              Logic(context: context)
-                                  .postTransferCollection(entity);
+                              if (!_validRange(state)) return;
+                              lastPostCalled = null;
+                              Logic(context: context).postTransferCollection();
                             },
                             child: Container(
                               width: 160.w,
@@ -393,6 +373,7 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                           ),
                           GestureDetector(
                             onTap: () async {
+                              if (!_validRange(state, allowAll: true)) return;
                               await printCollectionReportPdf(
                                   await Logic(context: context)
                                       .getAllTransferCollection());

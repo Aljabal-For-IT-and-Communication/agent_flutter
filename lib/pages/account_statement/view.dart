@@ -101,12 +101,14 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                             children: [
                               GestureDetector(
                                 onTap: () {
-                                  final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
+                                  final fmt =
+                                      DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
                                   final initial = (state.startDate != null &&
                                           state.startDate!.isNotEmpty)
                                       ? (() {
                                           try {
-                                            return fmt.parse(state.startDate!);
+                                            return fmt.parse(replaceArabicNumbers(
+                                                state.startDate!));
                                           } catch (_) {
                                             return DateTime.now();
                                           }
@@ -118,8 +120,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                                     onChanged: (date) {},
                                     onConfirm: (date) {
                                       final formatted =
-                                          DateFormat('yyyy-MM-dd HH:mm:ss')
-                                              .format(date);
+                                          replaceArabicNumbers(fmt.format(date));
                                       context
                                           .read<AccountStatementBloc>()
                                           .add(StartDateChanged(formatted));
@@ -176,12 +177,14 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                             children: [
                               GestureDetector(
                                 onTap: () {
-                                  final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
+                                  final fmt =
+                                      DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
                                   final initial = (state.endDate != null &&
                                           state.endDate!.isNotEmpty)
                                       ? (() {
                                           try {
-                                            return fmt.parse(state.endDate!);
+                                            return fmt.parse(replaceArabicNumbers(
+                                                state.endDate!));
                                           } catch (_) {
                                             return DateTime.now();
                                           }
@@ -193,8 +196,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                                     onChanged: (date) {},
                                     onConfirm: (date) {
                                       final formatted =
-                                          DateFormat('yyyy-MM-dd HH:mm:ss')
-                                              .format(date);
+                                          replaceArabicNumbers(fmt.format(date));
                                       context
                                           .read<AccountStatementBloc>()
                                           .add(EndDateChanged(formatted));
@@ -258,9 +260,11 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                             toastInfo(msg: "please select date to".tr());
                             return;
                           }
-                          final fmt = DateFormat('yyyy-MM-dd HH:mm:ss');
-                          DateTime date1 = fmt.parse(state.startDate!);
-                          DateTime date2 = fmt.parse(state.endDate!);
+                          final fmt = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
+                          DateTime date1 =
+                              fmt.parse(replaceArabicNumbers(state.startDate!));
+                          DateTime date2 =
+                              fmt.parse(replaceArabicNumbers(state.endDate!));
                           if (date1.isAfter(date2)) {
                             toastInfo(msg: "date from not After date to!".tr());
                             return;

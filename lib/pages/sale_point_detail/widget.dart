@@ -236,7 +236,10 @@ class SalePointInfoCard extends StatelessWidget {
 
   String _activityDate(String? date) {
     if ((date ?? '').trim().isEmpty) return '—';
-    return DateTime.tryParse(date!) == null ? date : timeFormated(date);
+    final normalized = replaceArabicNumbers(date!);
+    return DateTime.tryParse(normalized) == null
+        ? normalized
+        : timeFormated(normalized);
   }
 
   Widget _row(String label, String value, {Color? valueColor}) {

@@ -1,6 +1,7 @@
 import 'package:app/common/apis/apis.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/utils/i18n.dart';
+import 'package:app/common/utils/date.dart';
 import 'package:app/common/values/values.dart';
 import 'package:app/common/widgets/app.dart';
 import 'package:app/common/widgets/toast.dart';
@@ -368,9 +369,11 @@ class _DeviceCard extends StatelessWidget {
 
   String _formatDate(BuildContext context, String? value) {
     if (value == null || value.trim().isEmpty) return '-';
-    final parsed = DateTime.tryParse(value)?.toLocal();
-    if (parsed == null) return value;
-    return DateFormat('yyyy/MM/dd HH:mm', 'en_US').format(parsed);
+    final normalized = replaceArabicNumbers(value);
+    final parsed = DateTime.tryParse(normalized)?.toLocal();
+    if (parsed == null) return normalized;
+    return replaceArabicNumbers(
+        DateFormat('yyyy/MM/dd HH:mm', 'en_US').format(parsed));
   }
 }
 

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:app/common/apis/recharge_coverage.dart';
+import 'package:app/common/utils/date.dart';
 import 'package:app/common/values/colors.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/global.dart';
@@ -551,7 +552,8 @@ class _CoverageHistoryPageState extends State<_CoverageHistoryPage> {
 
 String _formatDate(DateTime time) {
   final tripoli = time.toUtc().add(const Duration(hours: 2));
-  return DateFormat('yyyy-MM-dd HH:mm', 'en').format(tripoli);
+  return replaceArabicNumbers(
+      DateFormat('yyyy-MM-dd HH:mm', 'en').format(tripoli));
 }
 
 String _money(String amount) => '{} LYD'.tr(args: [amount]);

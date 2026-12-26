@@ -28,6 +28,7 @@ import 'package:app/pages/revenue/view.dart';
 import 'package:app/pages/collection_sale_point/view.dart';
 import 'package:app/pages/collection_what/view.dart';
 import 'package:app/pages/collection_what/bloc.dart' as collected;
+import 'package:app/pages/collection_what/logic.dart' as collected;
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -337,6 +338,160 @@ void main() {
     });
   }
 
+  for (final language in ['en', 'ar']) {
+    testWidgets('Arabic dates are ASCII in account refresh with $language UI',
+        (tester) async {
+      await _pump(tester, const AccountStatementPage(),
+          locale: Locale(language));
+      final bloc = tester
+          .element(find.byType(AccountStatementPage))
+          .read<statement.AccountStatementBloc>();
+      bloc.add(const statement.StartDateChanged('٢٠٢٦-١٢-٢٢ ٢١:٠٥:٠٠'));
+      bloc.add(const statement.EndDateChanged('٢٠٢٦-١٢-٢٣ ٠٠:٠٠:٠٠'));
+      await tester.pumpAndSettle();
+      expect(find.text('2026-12-22 21:05:00'), findsOneWidget);
+      expect(find.text('2026-12-23 00:00:00'), findsOneWidget);
+      await _pull(tester);
+      expect(calls['account_statement']!.last.data, {
+        'start_date': '2026-12-22 21:05:00',
+        'end_date': '2026-12-23 00:00:00',
+      });
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets(
+        'Arabic dates are ASCII in collection pagination with $language UI',
+        (tester) async {
+      await _pump(tester, const CollectionWhatPage(), locale: Locale(language));
+      final context = tester.element(find.byType(CollectionWhatPage));
+      final bloc = context.read<collected.CollectionWhatBloc>();
+      bloc.add(const collected.StartDateChanged('٢٠٢٦-١٢-٢٢ ٢١:٠٥:٠٠'));
+      bloc.add(const collected.EndDateChanged('۲۰۲۶-۱۲-۲۳ ۰۰:۰۰:۰۰'));
+      await tester.pumpAndSettle();
+      expect(find.text('2026-12-22 21:05:00'), findsOneWidget);
+      expect(find.text('2026-12-23 00:00:00'), findsOneWidget);
+      handlers['transfer_collection_list'] = (request) async => {
+            'code': 0,
+            'data': [
+              for (var i = 0; i < 8; i++)
+                {'id': request.data['page'] + i, 'amount': '1'}
+            ]
+          };
+      await _pull(tester);
+      expect(calls['transfer_collection_list']!.last.data['page'], 0);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1100));
+      await tester.pumpAndSettle();
+      expect(calls['transfer_collection_total_record']!.last.data, {
+        'start_date': '2026-12-22 21:05:00',
+        'end_date': '2026-12-23 00:00:00',
+      });
+      expect(calls['transfer_collection_list']!.last.data, {
+        'start_date': '2026-12-22 21:05:00',
+        'end_date': '2026-12-23 00:00:00',
+        'page': 8,
+      });
+      expect(bloc.state.agentCollectRecordList.map((item) => item.id),
+          List.generate(16, (index) => index));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets(
+      'editing a collection range clears results and invalidates late pages',
+      (tester) async {
+    handlers['transfer_collection_list'] = (_) async => {
+          'code': 0,
+          'data': [
+            {'id': 1, 'amount': '1'}
+          ]
+        };
+    await _pump(tester, const CollectionWhatPage());
+    final context = tester.element(find.byType(CollectionWhatPage));
+    final bloc = context.read<collected.CollectionWhatBloc>();
+    final logic = collected.Logic(context: context);
+    expect(bloc.state.agentCollectRecordList.single.id, 1);
+    final delayed = Completer<Map<String, dynamic>>();
+    handlers['transfer_collection_list'] = (_) => delayed.future;
+    final oldPage = logic.postTransferCollection(loadMore: true, refresh: true);
+    await tester.pumpAndSettle();
+    expect(calls['transfer_collection_list']!.last.data['page'], 1);
+    bloc.add(const collected.StartDateChanged('2026-12-01 00:00:00'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.agentCollectRecordList, isEmpty);
+    expect(bloc.state.amount, '');
+    expect(bloc.state.isMore, isFalse);
+    calls.clear();
+    await _pull(tester);
+    await tester.tap(find.text('Print PDF'));
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty, reason: 'A partial range must not load all history');
+    bloc.add(const collected.EndDateChanged('2026-12-20 00:00:00'));
+    await tester.pumpAndSettle();
+    await logic.postTransferCollection(loadMore: true);
+    expect(calls, isEmpty, reason: 'An edited range has no next page yet');
+    handlers['transfer_collection_list'] = (_) async => {
+          'code': 0,
+          'data': [
+            {'id': 2, 'amount': '2'}
+          ]
+        };
+    revision = 2;
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(calls['transfer_collection_list']!.single.data, {
+      'start_date': '2026-12-01 00:00:00',
+      'end_date': '2026-12-20 00:00:00',
+      'page': 0,
+    });
+    delayed.complete({
+      'code': 0,
+      'data': [
+        {'id': 99, 'amount': '99'}
+      ]
+    });
+    await tester.pumpAndSettle();
+    await oldPage;
+    expect(bloc.state.agentCollectRecordList.single.id, 2);
+    expect(bloc.state.amount, '2');
+    // Re-selecting the same date must not discard the current page.
+    bloc.add(const collected.EndDateChanged('2026-12-20 00:00:00'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.agentCollectRecordList.single.id, 2);
+    bloc.add(const collected.EndDateChanged('2026-12-23 00:00:00'));
+    await tester.pumpAndSettle();
+    expect(bloc.state.agentCollectRecordList, isEmpty);
+    expect(bloc.state.amount, '');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an edit and revert invalidates an in-flight collection total',
+      (tester) async {
+    await _pump(tester, const CollectionWhatPage());
+    final context = tester.element(find.byType(CollectionWhatPage));
+    final bloc = context.read<collected.CollectionWhatBloc>();
+    calls.clear();
+    final delayed = Completer<Map<String, dynamic>>();
+    handlers['transfer_collection_total_record'] = (_) => delayed.future;
+    final pending =
+        collected.Logic(context: context).postTransferCollection(refresh: true);
+    await tester.pumpAndSettle();
+    expect(calls['transfer_collection_total_record'], hasLength(1));
+    bloc.add(const collected.StartDateChanged('2026-12-01 00:00:00'));
+    bloc.add(const collected.StartDateChanged(''));
+    await tester.pumpAndSettle();
+    delayed.complete({'code': 0, 'data': '123'});
+    await tester.pumpAndSettle();
+    await pending;
+    expect(calls['transfer_collection_list'], isNull);
+    expect(bloc.state.amount, '');
+    expect(bloc.state.agentCollectRecordList, isEmpty);
+    expect(bloc.recordsLoading, isFalse);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets(
       'Amount Collected refresh keeps dates and updates total and records together',
       (tester) async {
@@ -346,12 +501,17 @@ void main() {
         .read<collected.CollectionWhatBloc>();
     bloc.add(collected.StartDateChanged('2026-09-01 00:00:00'));
     bloc.add(collected.EndDateChanged('2026-09-15 23:59:59'));
-    bloc.add(collected.AmountChanged('70'));
-    bloc.add(collected.AgentCollectRecordListChanged([
-      AgentCollectRecordData(
-          id: 7, amount: '70', createdAt: '2026-09-15T10:00:00Z'),
-    ]));
     await tester.pumpAndSettle();
+    handlers['transfer_collection_list'] = (_) async => {
+          'code': 0,
+          'data': [
+            {'id': 7, 'amount': '70', 'created_at': '2026-09-15T10:00:00Z'}
+          ]
+        };
+    revision = 70;
+    await _pull(tester);
+    expect(bloc.state.agentCollectRecordList.single.id, 7);
+    expect(bloc.state.amount, '70');
     handlers['transfer_collection_total_record'] =
         (_) async => {'code': 0, 'data': '99'};
     handlers['transfer_collection_list'] = (_) async => {

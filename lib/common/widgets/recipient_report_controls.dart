@@ -26,14 +26,14 @@ class RecipientReportControls extends StatelessWidget {
   void _pick(BuildContext context, bool start) {
     FocusManager.instance.primaryFocus?.unfocus();
     final format = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
-    final value = start ? startDate : endDate;
+    final value = replaceArabicNumbers(start ? startDate : endDate);
     final initial = value.isEmpty ? DateTime.now() : format.parseStrict(value);
     DatePicker.showDateTimePicker(context,
         currentTime: initial,
         locale: pickerLocaleFrom(context),
         onConfirm: (date) => onDatesChanged(
-            start ? format.format(date) : startDate,
-            start ? endDate : format.format(date)));
+            replaceArabicNumbers(start ? format.format(date) : startDate),
+            replaceArabicNumbers(start ? endDate : format.format(date))));
   }
 
   @override
@@ -159,7 +159,7 @@ class _ReportDateField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final parts = value.split(' ');
+    final parts = replaceArabicNumbers(value).split(' ');
     return Semantics(
       button: true,
       label: semanticLabel,

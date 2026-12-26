@@ -6,7 +6,7 @@ String timeFormated(String? time) {
   if (time == null || time == "") {
     return "";
   }
-  final DateTime now = DateTime.parse(time).toLocal();
+  final DateTime now = DateTime.parse(replaceArabicNumbers(time)).toLocal();
   final DateFormat formatter =
       DateFormat('yyyy-MM-dd HH:mm:ss', Platform.localeName);
   return replaceArabicNumbers(formatter.format(now));
@@ -36,23 +36,21 @@ String duTimeLineFormat(DateTime dt) {
   // MM-dd
   else if (difference.inDays < 365) {
     final dtFormat = new DateFormat('MM-dd', Platform.localeName);
-    return dtFormat.format(dt);
+    return replaceArabicNumbers(dtFormat.format(dt));
   }
   // yyyy-MM-dd
   else {
     final dtFormat = new DateFormat('yyyy-MM-dd', Platform.localeName);
-    var str = dtFormat.format(dt);
-    return str;
+    return replaceArabicNumbers(dtFormat.format(dt));
   }
 }
 
-// Function to convert Arabic-Indic to Western digits
-String replaceArabicNumbers(String input) {
-  const arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  const normal = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+final _arabicAndPersianDigits = RegExp(r'[٠-٩۰-۹]');
 
-  for (int i = 0; i < arabic.length; i++) {
-    input = input.replaceAll(arabic[i], normal[i]);
-  }
-  return input;
-}
+/// Convert Arabic-Indic and Persian digits without changing other characters.
+String replaceArabicNumbers(String input) =>
+    input.replaceAllMapped(_arabicAndPersianDigits, (match) {
+      final digit = match[0]!.codeUnitAt(0);
+      final zero = digit >= 0x06F0 ? 0x06F0 : 0x0660;
+      return (digit - zero).toString();
+    });

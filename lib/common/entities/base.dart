@@ -1,3 +1,5 @@
+import 'package:app/common/utils/date.dart';
+
 class BaseResponseEntity {
   int? code;
   String? msg;
@@ -86,8 +88,9 @@ class DateRequestEntity {
   });
 
   Map<String, dynamic> toJson() => {
-        "start_date": startDate,
-        "end_date": endDate,
+        "start_date":
+            startDate == null ? null : replaceArabicNumbers(startDate!),
+        "end_date": endDate == null ? null : replaceArabicNumbers(endDate!),
         "page": page,
       };
 }
@@ -102,8 +105,9 @@ class DateRangeRequestEntity {
   });
 
   Map<String, dynamic> toJson() => {
-        "start_date": startDate,
-        "end_date": endDate,
+        "start_date":
+            startDate == null ? null : replaceArabicNumbers(startDate!),
+        "end_date": endDate == null ? null : replaceArabicNumbers(endDate!),
       };
 }
 

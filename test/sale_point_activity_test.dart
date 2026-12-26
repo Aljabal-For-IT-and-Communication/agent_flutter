@@ -119,6 +119,31 @@ void main() {
     });
   }
 
+  for (final language in ['en', 'ar']) {
+    for (final detail in [false, true]) {
+      testWidgets(
+          'Arabic activity dates use ASCII in $language (detail: $detail)',
+          (tester) async {
+        const arabic = '٢٠٢٦-١٢-٢٢ ٢١:٠٥:٠٠';
+        const malformed = '٢٠٢٦-unknown';
+        final item = SalePointData(
+            businessName: 'Store',
+            lastRechargeAt: arabic,
+            lastCollectAt: malformed);
+        await _pumpCard(tester, item, language, detail: detail);
+        final texts = tester
+            .widgetList<Text>(find.byType(Text))
+            .map((text) => text.data ?? '')
+            .toList();
+        expect(texts.any((text) => RegExp('[٠-٩]').hasMatch(text)), isFalse);
+        expect(
+            texts.any((text) => text.contains(timeFormated(arabic))), isTrue);
+        expect(texts.any((text) => text.contains('2026-unknown')), isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
   testWidgets('detail activity handles missing history and malformed dates',
       (tester) async {
     await _pumpCard(tester, SalePointData(), 'en', detail: true);

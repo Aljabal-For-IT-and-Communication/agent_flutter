@@ -4,9 +4,16 @@ abstract class CollectionWhatEvent {
   const CollectionWhatEvent();
 }
 
-class AgentCollectRecordListChanged extends CollectionWhatEvent {
-  const AgentCollectRecordListChanged(this.agentCollectRecordList);
+class CollectionOpened extends CollectionWhatEvent {
+  const CollectionOpened();
+}
 
+class CollectionResultChanged extends CollectionWhatEvent {
+  const CollectionResultChanged(
+      this.version, this.amount, this.agentCollectRecordList);
+
+  final int version;
+  final String amount;
   final List<AgentCollectRecordData> agentCollectRecordList;
 }
 
@@ -20,11 +27,6 @@ class IsMoreChanged extends CollectionWhatEvent {
   const IsMoreChanged(this.isMore);
 
   final bool isMore;
-}
-
-class AmountChanged extends CollectionWhatEvent {
-  const AmountChanged(this.amount);
-  final String amount;
 }
 
 class StartDateChanged extends CollectionWhatEvent {

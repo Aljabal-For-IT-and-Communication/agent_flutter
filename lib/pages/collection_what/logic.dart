@@ -12,13 +12,23 @@ class Logic {
     required this.context,
   });
 
-  init() {}
-
-  Future<void> postTransferCollection(DateRequestEntity entity,
-      {bool refresh = false}) async {
+  Future<void> postTransferCollection(
+      {bool loadMore = false, bool refresh = false}) async {
     final bloc = context.read<CollectionWhatBloc>();
     final state = bloc.state;
+    if (loadMore &&
+        (bloc.recordsLoading || state.agentCollectRecordList.isEmpty)) {
+      return;
+    }
+    // Derive both the offset and range from the same snapshot.
+    final entity = DateRequestEntity(
+      startDate: state.startDate,
+      endDate: state.endDate,
+      page: loadMore ? state.agentCollectRecordList.length : 0,
+    );
     final request = ++bloc.recordsRequestVersion;
+    bloc.recordsLoading = true;
+    if (loadMore) bloc.add(const IsMoreChanged(true));
     if (!refresh) {
       EasyLoading.show(
           indicator: const CircularProgressIndicator(),
@@ -40,17 +50,20 @@ class Logic {
           total.data != null &&
           result.code == 0 &&
           result.data != null) {
-        bloc.add(AmountChanged(total.data!));
-        bloc.add(AgentCollectRecordListChanged(entity.page == 0
-            ? result.data!
-            : [...state.agentCollectRecordList, ...result.data!]));
+        bloc.add(CollectionResultChanged(
+            request,
+            total.data!,
+            loadMore
+                ? [...state.agentCollectRecordList, ...result.data!]
+                : result.data!));
       }
     } catch (error) {
       Logger.write('$error');
     } finally {
       if (!refresh) EasyLoading.dismiss();
       if (!bloc.isClosed && request == bloc.recordsRequestVersion) {
-        bloc.add(IsMoreChanged(false));
+        bloc.recordsLoading = false;
+        bloc.add(const IsMoreChanged(false));
       }
     }
   }

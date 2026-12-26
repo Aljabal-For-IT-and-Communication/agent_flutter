@@ -7,13 +7,28 @@ part 'state.dart';
 class CollectionWhatBloc
     extends Bloc<CollectionWhatEvent, CollectionWhatState> {
   int recordsRequestVersion = 0;
+  bool recordsLoading = false;
+
+  void _invalidateRecords() {
+    recordsRequestVersion++;
+    recordsLoading = false;
+  }
 
   CollectionWhatBloc() : super(const CollectionWhatState()) {
     on<PageChanged>(_onPageChanged);
     on<StartDateChanged>(_onStartDateChanged);
     on<EndDateChanged>(_onEndDateChanged);
-    on<AmountChanged>(_onAmountChanged);
-    on<AgentCollectRecordListChanged>(_onAgentCollectRecordListChanged);
+    on<CollectionOpened>((event, emit) {
+      _invalidateRecords();
+      emit(const CollectionWhatState());
+    });
+    on<CollectionResultChanged>((event, emit) {
+      // A filter edit can be queued before a completed response is applied.
+      if (event.version != recordsRequestVersion) return;
+      emit(state.copyWith(
+          amount: event.amount,
+          agentCollectRecordList: event.agentCollectRecordList));
+    });
     on<IsMoreChanged>(_onIsMoreChanged);
   }
 
@@ -22,13 +37,6 @@ class CollectionWhatBloc
     Emitter<CollectionWhatState> emit,
   ) {
     emit(state.copyWith(isMore: event.isMore));
-  }
-
-  void _onAgentCollectRecordListChanged(
-    AgentCollectRecordListChanged event,
-    Emitter<CollectionWhatState> emit,
-  ) {
-    emit(state.copyWith(agentCollectRecordList: event.agentCollectRecordList));
   }
 
   void _onPageChanged(
@@ -42,20 +50,19 @@ class CollectionWhatBloc
     StartDateChanged event,
     Emitter<CollectionWhatState> emit,
   ) {
-    emit(state.copyWith(startDate: event.startDate));
+    if (event.startDate == state.startDate) return;
+    _invalidateRecords();
+    emit(CollectionWhatState(
+        startDate: event.startDate, endDate: state.endDate));
   }
 
   void _onEndDateChanged(
     EndDateChanged event,
     Emitter<CollectionWhatState> emit,
   ) {
-    emit(state.copyWith(endDate: event.endDate));
-  }
-
-  void _onAmountChanged(
-    AmountChanged event,
-    Emitter<CollectionWhatState> emit,
-  ) {
-    emit(state.copyWith(amount: event.amount));
+    if (event.endDate == state.endDate) return;
+    _invalidateRecords();
+    emit(CollectionWhatState(
+        startDate: state.startDate, endDate: event.endDate));
   }
 }

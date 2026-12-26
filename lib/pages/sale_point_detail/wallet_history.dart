@@ -219,7 +219,8 @@ class _WalletRow extends StatelessWidget {
                             fontSize: 15)),
                   ],
                 )),
-            if (date != null && DateTime.tryParse(date) != null) ...[
+            if (date != null &&
+                DateTime.tryParse(replaceArabicNumbers(date)) != null) ...[
               const SizedBox(height: 4),
               Text(timeFormated(date),
                   textDirection: TextDirection.ltr,

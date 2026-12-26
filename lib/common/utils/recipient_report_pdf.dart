@@ -1,4 +1,5 @@
 import 'package:app/common/utils/recipient_report.dart';
+import 'package:app/common/utils/date.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
@@ -54,11 +55,11 @@ Future<Uint8List> buildRecipientReportPdf({
   }
 
   String date(String value) {
-    final parsed = DateTime.tryParse(value);
+    final parsed = DateTime.tryParse(replaceArabicNumbers(value));
     return parsed == null
         ? '-'
-        : DateFormat('yyyy-MM-dd HH:mm:ss', 'en')
-            .format(parsed.toUtc().add(const Duration(hours: 2)));
+        : replaceArabicNumbers(DateFormat('yyyy-MM-dd HH:mm:ss', 'en')
+            .format(parsed.toUtc().add(const Duration(hours: 2))));
   }
 
   pw.Widget numericMetadata(String label, String value) => pw.Row(children: [
@@ -98,8 +99,9 @@ Future<Uint8List> buildRecipientReportPdf({
       if (filter.startDate.isEmpty)
         pw.Text(translate('All history'))
       else ...[
-        numericMetadata('Select date from', filter.startDate),
-        numericMetadata('Select date to', filter.endDate),
+        numericMetadata(
+            'Select date from', replaceArabicNumbers(filter.startDate)),
+        numericMetadata('Select date to', replaceArabicNumbers(filter.endDate)),
       ],
       pw.Text(translate('Report times are UTC+2; end time is excluded'),
           style: const pw.TextStyle(fontSize: 8)),
