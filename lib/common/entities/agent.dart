@@ -39,6 +39,10 @@ class AgentData {
   String? salePointsDebt;
   String? lastName;
   String? middleName;
+  String? lastCollectAmount;
+  String? lastCollectAt;
+  String? lastRechargeAmount;
+  String? lastRechargeAt;
   String? phone;
 
   AgentData(
@@ -53,6 +57,10 @@ class AgentData {
       this.salePointsDebt,
       this.lastName,
       this.middleName,
+      this.lastCollectAmount,
+      this.lastCollectAt,
+      this.lastRechargeAmount,
+      this.lastRechargeAt,
       this.phone});
 
   AgentData.fromJson(Map<String, dynamic> json) {
@@ -67,6 +75,10 @@ class AgentData {
     salePointsDebt = json['sale_points_debt']?.toString();
     lastName = json['last_name'];
     middleName = json['middle_name'];
+    lastCollectAmount = json['last_collect_amount']?.toString();
+    lastCollectAt = json['last_collect_at']?.toString();
+    lastRechargeAmount = json['last_recharge_amount']?.toString();
+    lastRechargeAt = json['last_recharge_at']?.toString();
     phone = json['phone'];
   }
 
@@ -83,6 +95,10 @@ class AgentData {
     data['sale_points_debt'] = this.salePointsDebt;
     data['last_name'] = this.lastName;
     data['middle_name'] = this.middleName;
+    data['last_collect_amount'] = lastCollectAmount;
+    data['last_collect_at'] = lastCollectAt;
+    data['last_recharge_amount'] = lastRechargeAmount;
+    data['last_recharge_at'] = lastRechargeAt;
     data['phone'] = this.phone;
     return data;
   }

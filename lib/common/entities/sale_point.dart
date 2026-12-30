@@ -44,6 +44,7 @@ class SalePointData {
   String? phone;
   String? token;
   String? lastLogin;
+  String? walletBalance;
   String? lastCollectAt;
   String? lastCollectAmount;
   String? lastRechargeAt;
@@ -68,6 +69,7 @@ class SalePointData {
       this.phone,
       this.token,
       this.lastLogin,
+      this.walletBalance,
       this.lastCollectAt,
       this.lastCollectAmount,
       this.lastRechargeAt,
@@ -92,6 +94,7 @@ class SalePointData {
     phone = json['phone'];
     token = json['token'];
     lastLogin = json['last_login'];
+    walletBalance = isPos ? json['wallet_balance']?.toString() : null;
     lastCollectAt = (json['last_collect_at'] ??
             json['lastCollectAt'] ??
             json['LastCollectAt'])
@@ -124,6 +127,7 @@ class SalePointData {
     data['phone'] = this.phone;
     data['token'] = this.token;
     data['last_login'] = this.lastLogin;
+    if (isPos) data['wallet_balance'] = walletBalance;
     data['last_collect_at'] = this.lastCollectAt;
     data['last_collect_amount'] = this.lastCollectAmount;
     data['last_recharge_at'] = this.lastRechargeAt;

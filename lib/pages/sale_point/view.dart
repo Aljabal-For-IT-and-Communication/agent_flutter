@@ -1,3 +1,4 @@
+import 'package:app/common/utils/balance_list_pdf.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/routes/names.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'bloc.dart';
+import 'list_pdf_button.dart';
 import 'widget.dart';
 import 'logic.dart';
 
@@ -125,7 +127,7 @@ class _SalePointPageState extends State<SalePointPage> {
                             child: Text(
                               "Sale Points List".tr(),
                               textAlign: TextAlign.start,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: AppColors.primaryText,
@@ -133,6 +135,12 @@ class _SalePointPageState extends State<SalePointPage> {
                                 fontSize: 14.sp,
                               ),
                             ),
+                          ),
+                          ListPdfButton(
+                            salePoints: true,
+                            rows: salePoints.isEmpty
+                                ? null
+                                : () => salePoints.map(salePointPdfRow).toList(),
                           ),
                           Row(children: [
                             // Sort by balance toggle
@@ -252,7 +260,7 @@ class _SalePointPageState extends State<SalePointPage> {
                             child: Text(
                               "Sub Agent List".tr(),
                               textAlign: TextAlign.start,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: AppColors.primaryText,
@@ -260,6 +268,12 @@ class _SalePointPageState extends State<SalePointPage> {
                                 fontSize: 14.sp,
                               ),
                             ),
+                          ),
+                          ListPdfButton(
+                            salePoints: false,
+                            rows: agents.isEmpty
+                                ? null
+                                : () => agents.map(agentPdfRow).toList(),
                           ),
                           Row(children: [
                             IconButton(
