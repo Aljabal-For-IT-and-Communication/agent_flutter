@@ -17,6 +17,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'translation_loader.dart';
+
 const _takePreviews = bool.fromEnvironment('RECHARGE_COVERAGE_QA');
 const _previewKey = ValueKey('preview');
 
@@ -148,6 +150,7 @@ Future<void> _openPoint(
   addTearDown(tester.view.resetViewPadding);
   await tester.pumpWidget(EasyLocalization(
     startLocale: locale,
+    assetLoader: const TestTranslationLoader(),
     saveLocale: false,
     supportedLocales: const [Locale('en'), Locale('ar')],
     path: 'assets/translations',

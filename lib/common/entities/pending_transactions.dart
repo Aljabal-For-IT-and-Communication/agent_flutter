@@ -99,6 +99,9 @@ class PendingTransactionsResponseEntity {
 }
 
 class PendingTransactionData {
+  String? requestId;
+  String? requestStatus;
+  String? requestMethod;
   String? amount;
   String? createdAt;
   bool? validated;
@@ -127,6 +130,9 @@ class PendingTransactionData {
     businessName = json['business_name'];
     phone = json['phone'];
     avatar = json['avatar'];
+    requestId = json['request_id'];
+    requestStatus = json['status'];
+    requestMethod = json['method'];
     isRecharge = json['is_recharge'];
   }
 
@@ -139,6 +145,11 @@ class PendingTransactionData {
     data['business_name'] = businessName;
     data['phone'] = phone;
     data['avatar'] = avatar;
+    if (requestId != null) {
+      data['request_id'] = requestId;
+      data['status'] = requestStatus;
+      data['method'] = requestMethod;
+    }
     data['is_recharge'] = isRecharge;
     return data;
   }

@@ -24,6 +24,7 @@ class HomeAPI {
       pendingTransactionsList() async {
     var response = await HttpUtil().post(
       'agent/pending_transactions_list',
+      queryParameters: {'include_agent_requests': 1},
     );
     return PendingTransactionsResponseEntity.fromJson(response);
   }

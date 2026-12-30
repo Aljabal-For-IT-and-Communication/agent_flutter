@@ -646,6 +646,17 @@ class BuildPendingTransactionListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (item.requestId != null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.receipt_long_outlined, color: AppColors.primaryElement),
+          title: Text('cr_own'.tr()),
+          subtitle: Text("${'cr_${item.requestMethod}'.tr()} · ${'cr_${item.requestStatus}'.tr()}\n${timeFormated(item.createdAt)}"),
+          trailing: Text('${item.amount} LYD'),
+          onTap: () => Navigator.pushNamed(context, AppRoutes.collectionRequest, arguments: item.requestId),
+        ),
+      );
+    }
     return GestureDetector(
       onTap: () {},
       child: Container(

@@ -11,6 +11,25 @@ class Idempotency {
   static const Duration? testReceiveTimeout = null;
   // static const Duration? testReceiveTimeout = Duration(milliseconds: 5);
 
+  static Future<String?> pendingForAgent(String endpoint, int agentId) async {
+    final records = _loadRecords(await SharedPreferences.getInstance());
+    _pruneExpired(records);
+    for (final record in records.values) {
+      if (record is! Map || record['endpoint'] != endpoint) continue;
+      try {
+        final fields = jsonDecode(record['fingerprint'] as String);
+        if (fields is Map && fields['agent'] == agentId) {
+          return record['requestId'] as String;
+        }
+      } on FormatException {
+        continue;
+      } on TypeError {
+        continue;
+      }
+    }
+    return null;
+  }
+
   static Future<String> getOrCreate({
     required String endpoint,
     required Map<String, dynamic> fingerprintData,

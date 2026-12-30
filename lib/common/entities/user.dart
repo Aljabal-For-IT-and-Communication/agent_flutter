@@ -145,6 +145,8 @@ class UserItem {
   String? agentDebt;
   String? subAgentsDebt;
   String? salePointsDebt;
+  bool canRequestCollection = false;
+  bool autoApproveBankCollection = false;
   bool? isMainDevice;
 
   UserItem(
@@ -185,6 +187,8 @@ class UserItem {
     agentDebt = json['agent_debt']?.toString();
     subAgentsDebt = json['sub_agents_debt']?.toString();
     salePointsDebt = json['sale_points_debt']?.toString();
+    canRequestCollection = json['can_request_collection'] == true;
+    autoApproveBankCollection = canRequestCollection && json['auto_approve_bank_collection'] == true;
     isMainDevice = json['is_main_device'] == true;
   }
 
@@ -206,6 +210,8 @@ class UserItem {
     data['sub_agents_debt'] = this.subAgentsDebt;
     data['sale_points_debt'] = this.salePointsDebt;
     data['agent_debt'] = this.agentDebt;
+    data['can_request_collection'] = canRequestCollection;
+    data['auto_approve_bank_collection'] = autoApproveBankCollection;
     data['is_main_device'] = this.isMainDevice;
     return data;
   }

@@ -1,3 +1,4 @@
+import 'package:app/pages/collection_request/view.dart';
 import 'package:app/pages/about/about.dart';
 import 'package:app/pages/authorized_devices/view.dart';
 import 'package:app/pages/account/bloc.dart';
@@ -68,6 +69,7 @@ class AppPages {
 
   static List<PageEntity> Routes() {
     return [
+      PageEntity(path: AppRoutes.collectionRequest, page: const CollectionRequestPage(), bloc: null),
       PageEntity(path: AppRoutes.Splash, page: Splash(), bloc: null),
       PageEntity(
           path: AppRoutes.Sign_in,

@@ -1,4 +1,5 @@
 class AppRoutes {
+  static const collectionRequest = '/collection_request';
   static const Splash = '/';
   static const Sign_in = '/sign_in';
   static const Register = '/register';

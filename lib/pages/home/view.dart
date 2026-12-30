@@ -93,6 +93,21 @@ class _HomePageState extends State<HomePage> with RouteAware {
                 sliver: SliverToBoxAdapter(
                   child: MenuView(),
                 )),
+            if (state.userProfile?.canRequestCollection == true)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+                sliver: SliverToBoxAdapter(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primaryElement,
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    onPressed: () => Navigator.pushNamed(context, AppRoutes.collectionRequest),
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: Text('cr_title'.tr()),
+                  ),
+                ),
+              ),
             // Pending Transactions section (hidden when empty)
             if (state.pendingTransactions.isNotEmpty)
               SliverPadding(
