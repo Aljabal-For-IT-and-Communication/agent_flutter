@@ -27,7 +27,8 @@ class RecipientReportControls extends StatelessWidget {
     FocusManager.instance.primaryFocus?.unfocus();
     final format = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
     final value = replaceArabicNumbers(start ? startDate : endDate);
-    final initial = value.isEmpty ? DateTime.now() : format.parseStrict(value);
+    final initial =
+        value.isEmpty ? libyaClock() : format.parseStrict(value, true);
     DatePicker.showDateTimePicker(context,
         currentTime: initial,
         locale: pickerLocaleFrom(context),

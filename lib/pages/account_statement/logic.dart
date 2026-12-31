@@ -1,51 +1,50 @@
 import 'package:app/common/apis/sale_point.dart';
 import 'package:app/common/entities/base.dart';
-import 'package:app/common/utils/utils.dart';
+import 'package:app/global.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_easyloading/flutter_easyloading.dart';
+
 import 'bloc.dart';
 
 class Logic {
   final BuildContext context;
-  Logic({
-    required this.context,
-  });
+  Logic({required this.context});
 
-  init() {
-    DateRangeRequestEntity entity = DateRangeRequestEntity();
-    entity.startDate = "";
-    entity.endDate = "";
-    accountStatement(entity);
-  }
+  static int? get owner => Global.storageService.getUserProfile().id;
+
+  Future<void> init() =>
+      accountStatement(DateRangeRequestEntity(startDate: '', endDate: ''),
+          reset: true);
 
   Future<void> refresh() {
     final state = context.read<AccountStatementBloc>().state;
-    final entity = DateRangeRequestEntity()
-      ..startDate = state.startDate
-      ..endDate = state.endDate;
-    return accountStatement(entity, showLoading: false);
+    return accountStatement(DateRangeRequestEntity(
+        startDate: state.startDate, endDate: state.endDate));
   }
 
   Future<void> accountStatement(DateRangeRequestEntity entity,
-      {bool showLoading = true}) async {
+      {bool reset = false}) async {
     final bloc = context.read<AccountStatementBloc>();
     final request = ++bloc.recordsRequestVersion;
+    final actor = owner;
+    final token = Global.storageService.getUserToken();
+    bloc.add(
+        AccountStatementChanged(request, actor, loading: true, reset: reset));
+    bool current() =>
+        context.mounted &&
+        !bloc.isClosed &&
+        request == bloc.recordsRequestVersion;
     try {
-      if (showLoading)
-        EasyLoading.show(
-            indicator: CircularProgressIndicator(),
-            maskType: EasyLoadingMaskType.clear,
-            dismissOnTap: true);
-      var result = await SalePointAPI.accountStatement(params: entity);
-      if (bloc.isClosed || request != bloc.recordsRequestVersion) return;
-      if (result.code == 0 && result.data != null) {
-        bloc.add(AccountStatementChanged(result.data!));
+      final result = await SalePointAPI.accountStatement(params: entity);
+      if (current()) {
+        final sameActor =
+            actor == owner && token == Global.storageService.getUserToken();
+        bloc.add(AccountStatementChanged(request, owner,
+            accountStatement:
+                sameActor && result.code == 0 ? result.data : null));
       }
-    } catch (e) {
-      Logger.write("${e}");
-    } finally {
-      if (showLoading) EasyLoading.dismiss();
+    } catch (_) {
+      if (current()) bloc.add(AccountStatementChanged(request, owner));
     }
   }
 }

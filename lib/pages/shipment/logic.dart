@@ -153,6 +153,7 @@ class Logic {
         'Amount',
         'Collect Type',
         'Recharge Type',
+        'Performed by',
         'Date',
         'Collect and Recharge Details',
         'Type',

@@ -13,6 +13,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     on<ShippingOperationChanged>(_onShippingOperationChanged);
     on<PendingTransactionsChanged>(_onPendingTransactionsChanged);
     on<PageChanged>(_onPageChanged);
+    on<HomeSuspended>((event, emit) {
+      emit(const HomeState(suspended: true));
+    });
     on<UserProfileChanged>(_onUserProfileChanged);
   }
 
@@ -20,7 +23,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     UserProfileChanged event,
     Emitter<HomeState> emit,
   ) {
-    emit(state.copyWith(userProfile: event.userProfile));
+    emit(state.copyWith(userProfile: event.userProfile, suspended: false));
   }
 
   void _onShippingOperationChanged(

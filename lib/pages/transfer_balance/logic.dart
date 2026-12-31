@@ -1,3 +1,4 @@
+import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/apis/agent.dart';
 import 'package:app/common/apis/apis.dart';
 import 'package:app/common/apis/sale_point.dart';
@@ -31,6 +32,7 @@ class Logic {
       // Clear existing list before fetching to avoid stale data
       context.read<TransferBalanceBloc>().add(const SalePointChanged([]));
       var result = await SalePointAPI.salePointPickerList();
+      if (!context.mounted) return;
       if (result.code == 0) {
         context.read<TransferBalanceBloc>().add(SalePointChanged(result.data!));
         // context.read<TransferBalanceBloc>().add(SalePointItemChanged(result.data!.first));
@@ -45,6 +47,7 @@ class Logic {
       // Clear existing list before fetching to avoid stale data
       context.read<TransferBalanceBloc>().add(const AgentListChanged([]));
       var result = await AgentAPI.agentList();
+      if (!context.mounted) return;
       if (result.code == 0) {
         context.read<TransferBalanceBloc>().add(AgentListChanged(result.data!));
         // context.read<TransferBalanceBloc>().add(AgentItemChanged(result.data!.first));
@@ -57,6 +60,7 @@ class Logic {
   rechargeTypes() async {
     try {
       var result = await SalePointAPI.rechargeTypesList();
+      if (!context.mounted) return;
       if (result.code == 0) {
         context
             .read<TransferBalanceBloc>()
@@ -72,11 +76,13 @@ class Logic {
       final user = context.read<TransferBalanceBloc>().state.userProfile ??
           Global.storageService.getUserProfile();
       var result = await UserAPI.getBalanceSummary();
+      if (!context.mounted) return;
       if (result.code == 0) {
         var userItem = user;
         userItem.balance = result.data?.balance ?? userItem.balance;
         userItem.indebtedness =
             result.data?.indebtedness ?? userItem.indebtedness;
+        if (Global.storageService.getUserProfile().id != userItem.id) return;
         await Global.storageService.setUserProfile(userItem);
         if (!context.mounted) return;
         context.read<TransferBalanceBloc>().add(UserProfileChanged(userItem));
@@ -86,20 +92,23 @@ class Logic {
     }
   }
 
-  postTransformation() async {
+  Future<void> postTransformation(
+      {required ValueChanged<RetrackLimit> onLimit}) async {
     final state = context.read<TransferBalanceBloc>().state;
-    String Amount = state.Amount;
+    final amount = positiveLyd(state.Amount);
     // String phone = state.phone;
     // if(phone.isEmpty){
     //   toastInfo(msg: "First Name not empty!");
     //   return;
     // }
-    if (Amount.isEmpty) {
+    if (state.Amount.isEmpty) {
       toastInfo(msg: "Amount not empty!".tr());
       return;
     }
 
-    if (state.agentItem == null && state.salePointItem == null) {
+    if (state.agent == 'Agent'
+        ? state.agentItem?.id == null
+        : state.salePointItem?.id == null) {
       toastInfo(msg: "Please select agent or sale point!".tr());
       return;
     }
@@ -109,17 +118,23 @@ class Logic {
       toastInfo(msg: "Please select recharge type".tr());
       return;
     }
+    if (amount == null) {
+      toastInfo(msg: (state.type == 'retrack'
+          ? 'Invalid retrack amount'
+          : 'The transfer amount is error！').tr());
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     EasyLoading.show(
         indicator: CircularProgressIndicator(),
         maskType: EasyLoadingMaskType.clear,
-        dismissOnTap: true);
+        dismissOnTap: false);
     TransferBalanceRequestEntity entity = TransferBalanceRequestEntity();
 
     entity.id =
         state.agent == "Agent" ? state.agentItem?.id : state.salePointItem?.id;
     entity.category = state.agent;
-    entity.amount = state.Amount;
+    entity.amount = amount;
     entity.converter = state.type;
     if (state.agent == "SalePoint" && state.type == "recharge") {
       entity.transferType = state.rechargeTypeId;
@@ -142,13 +157,16 @@ class Logic {
     try {
       var result = await SalePointAPI.transferBalance(params: entity);
       EasyLoading.dismiss();
-      toastInfo(msg: trServerMessage("${result.msg}"));
+      if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (result.limit != null) onLimit(result.limit!);
+      toastInfo(msg: trServerMessage(result.msg ?? ''));
       if (result.code == 0) {
         if (state.isLocked) {
           // Pop back to sale_point_detail with result data
           Navigator.of(context).pop({
             'type': state.type,
-            'amount': state.Amount,
+            'amount': amount,
+            'limit': result.limit,
           });
         } else {
           // Clear all fields and dropdowns, then reload lists/profile
@@ -156,10 +174,9 @@ class Logic {
           Logic(context: context).init();
         }
       }
-    } catch (e) {
+    } catch (_) {
       EasyLoading.dismiss();
-      toastInfo(msg: trServerMessage('internet error'));
-      Logger.write("${e}");
+      if (context.mounted) toastInfo(msg: 'Transfer outcome unknown'.tr());
     }
   }
 }

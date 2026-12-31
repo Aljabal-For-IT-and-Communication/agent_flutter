@@ -1,3 +1,6 @@
+import 'package:crypto/crypto.dart';
+import 'package:app/common/utils/date.dart';
+import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/apis/collection_request.dart';
 import 'package:app/common/entities/user.dart';
 import 'package:app/common/utils/idempotency.dart';
@@ -7,23 +10,15 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-String normalizeCollectionAmount(String text) {
-  return text.trim().replaceAll('٫', '.').replaceAllMapped(
-      RegExp('[٠-٩۰-۹]'), (m) => ((m[0]!.codeUnitAt(0)) % 16).toString());
-}
+String normalizeCollectionAmount(String text) => normalizeLyd(text);
 
 bool validCollectionAmount(String input, String max) {
-  BigInt? cents(String value) {
-    if (!RegExp(r'^[0-9]{1,19}(\.[0-9]{1,2})?$').hasMatch(value)) return null;
-    final parts = value.split('.');
-    return BigInt.parse(
-        parts.first + (parts.length == 1 ? '00' : parts.last.padRight(2, '0')));
-  }
-
-  final amount = cents(normalizeCollectionAmount(input));
-  return amount != null &&
-      amount > BigInt.zero &&
-      amount <= (cents(max) ?? BigInt.zero);
+  final text = normalizeCollectionAmount(input);
+  // The manual input remains limited to two places. The server debt can now
+  // have four, even when the agent is collecting an ordinary whole amount.
+  if (!RegExp(r'^[0-9]{1,19}(\.[0-9]{1,2})?$').hasMatch(text)) return false;
+  final amount = lydUnits(text)!;
+  return amount > BigInt.zero && amount <= (lydUnits(max) ?? BigInt.zero);
 }
 
 class CollectionRequestPage extends StatefulWidget {
@@ -42,9 +37,10 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
   DateTime? transfer;
   String? error, reference;
   Map<String, dynamic>? result;
+  String? recoveredId;
+  Map<String, dynamic>? recoveredFields;
   bool get automatic => bank && user.autoApproveBankCollection;
-  DateTime get now =>
-      DateTime.now().toUtc().add(const Duration(hours: 2)); // Libya civil time
+  DateTime get now => libyaClock();
   String dateText(DateTime date) =>
       DateFormat('yyyy-MM-dd HH:mm:ss', 'en').format(date);
 
@@ -65,8 +61,18 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
 
   Future<void> recoverSubmission() async {
     busy = true;
-    final id =
-        await Idempotency.pendingForAgent(CollectionApi.endpoint, user.id!);
+    String? id;
+    try {
+      id = await Idempotency.pendingForAgent(CollectionApi.endpoint, user.id!);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          error = 'Request storage unavailable';
+          busy = false;
+        });
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() {
       reference = id;
@@ -128,7 +134,9 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
           allowedExtensions: ['png', 'jpg', 'jpeg', 'pdf']);
       if (picked == null || !mounted) return;
       final file = picked.files.single;
-      if (file.path == null || file.size == 0 || file.size > 5 * 1024 * 1024) {
+      if (file.path == null ||
+          file.size == 0 ||
+          file.size > CollectionApi.maxReceipt) {
         throw 'collection_proof_invalid';
       }
       setState(() {
@@ -145,11 +153,35 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
     }
   }
 
+  bool get _sameAgent =>
+      user.id != null && Global.storageService.getUserProfile().id == user.id;
+
   Future<void> showResult(Map<String, dynamic> response) async {
+    if (!_sameAgent) throw StateError('Collection agent changed');
+    final id = response['request_id'];
+    final value = positiveLyd(response['amount']?.toString());
+    if (id is! String ||
+        id != reference ||
+        value == null ||
+        !const {'bank', 'cash'}.contains(response['method']) ||
+        !const {'pending', 'processing', 'approved', 'rejected', 'reverted'}
+            .contains(response['status'])) {
+      throw const FormatException('Collection reference mismatch');
+    }
+    final fields =
+        await Idempotency.pendingFields(CollectionApi.endpoint, user.id!, id);
+    if (fields != null &&
+        (fields['method'] != response['method'] ||
+            lydUnits(fields['amount']) != lydUnits(value))) {
+      throw const FormatException('Collection receipt mismatch');
+    }
+    if (!_sameAgent) throw StateError('Collection agent changed');
     // Even processing requests now have a saved server ID in Home and History.
-    await Idempotency.clear(CollectionApi.endpoint, response['request_id']);
-    if (mounted) {
+    await Idempotency.clear(CollectionApi.endpoint, id);
+    if (mounted && _sameAgent) {
       setState(() {
+        recoveredId = null;
+        recoveredFields = null;
         result = response;
         error = null;
       });
@@ -163,15 +195,39 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
       error = null;
     });
     try {
+      if (!_sameAgent) throw StateError('Collection agent changed');
       await showResult(await CollectionApi.status(reference!));
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          if (e == 'collection_not_found') {
-            reference = null;
+      if (mounted && _sameAgent && e == 'collection_not_found') {
+        // A transaction can still be committing. Keep its original transfer
+        // time and amount so an explicit retry matches after a restart.
+        try {
+          final fields = await Idempotency.pendingFields(
+              CollectionApi.endpoint, user.id!, reference!);
+          if (!mounted || !_sameAgent) return;
+          if (fields != null) {
+            recoveredId = reference;
+            recoveredFields = fields;
+            amount.text = fields['amount'] as String;
+            transfer = fields['bank_transferred_at'] == null
+                ? null
+                : DateFormat('yyyy-MM-dd HH:mm:ss', 'en')
+                    .parseStrict(fields['bank_transferred_at'], true);
+            await chooseMethod(fields['method'] == 'bank');
+            if (!mounted || !_sameAgent) return;
+            final savedBank = int.tryParse(fields['bank_id']?.toString() ?? '');
+            destination = banks?.any((b) => b['id'] == savedBank) == true
+                ? savedBank
+                : null;
           }
-          error = e is String ? e : 'cr_unknown';
-        });
+          reference = null;
+        } catch (_) {
+          if (mounted) setState(() => error = 'Request storage unavailable');
+          return;
+        }
+      }
+      if (mounted) {
+        setState(() => error = e is String ? e : 'cr_unknown');
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -179,7 +235,7 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
   }
 
   Future<void> submit() async {
-    if (busy) return;
+    if (busy || !_sameAgent) return;
     FocusScope.of(context).unfocus();
     if (!validCollectionAmount(amount.text, user.balance ?? '0')) {
       setState(() => error = 'collection_debt_limit');
@@ -205,20 +261,76 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
       if (automatic) 'bank_transferred_at': dateText(transfer!),
     };
     try {
-      reference = await Idempotency.getOrCreate(
+      final receipt = proof;
+      final bytes = receipt == null
+          ? null
+          : await CollectionApi.readReceipt(receipt.path!);
+      final exactAmount = fourPlaces(lydUnits(fields['amount'])!);
+      final digest = bytes == null ? null : sha256.convert(bytes).toString();
+      final prior = recoveredFields;
+      final retry = prior != null &&
+          prior['method'] == fields['method'] &&
+          lydUnits(prior['amount']) == lydUnits(fields['amount']);
+      // An optional cash receipt is still part of the original request. If
+      // the file picker was reset by a restart, omitting it changes the ID.
+      if (retry &&
+          (prior['proof'] != null
+              ? prior['proof'] != digest
+              : prior['path'] != null
+                  ? prior['size'] != bytes?.length
+                  : digest != null)) {
+        if (mounted) setState(() => error = 'cr_original_receipt');
+        return;
+      }
+      if (retry &&
+          (prior['bank_id'] != fields['bank_id'] ||
+              prior['bank_transferred_at'] != fields['bank_transferred_at'])) {
+        if (mounted) setState(() => error = 'collection_bank_invalid');
+        return;
+      }
+      final attempt = await Idempotency.reserve(
           endpoint: CollectionApi.endpoint,
+          expectedId: retry ? recoveredId : null,
           fingerprintData: {
             'agent': user.id,
             ...fields,
-            'path': proof?.path,
-            'size': proof?.size
-          });
-      final response = await CollectionApi.submit(reference!, fields, proof);
+            // Manual input is already validated to two decimal places.
+            'amount': exactAmount.substring(0, exactAmount.length - 2),
+            if (digest != null) 'proof': digest,
+          },
+          previousFingerprint: retry
+              ? prior
+              : {
+                  'agent': user.id,
+                  ...fields,
+                  'path': receipt?.path,
+                  'size': receipt?.size
+                });
+      reference = attempt.id;
+      if (!_sameAgent) throw StateError('Collection agent changed');
+      if (attempt.retry) {
+        try {
+          await showResult(await CollectionApi.status(attempt.id));
+          return;
+        } catch (e) {
+          if (e != 'collection_not_found') {
+            throw StateError('Collection status unavailable');
+          }
+        }
+      }
+      if (!_sameAgent) throw StateError('Collection agent changed');
+      final response =
+          await CollectionApi.submit(attempt.id, fields, bytes, receipt?.name);
       await showResult(response);
     } catch (e) {
-      if (e is String && e.startsWith('collection_')) {
+      if (e is String &&
+          (e.startsWith('collection_') || e.startsWith('النظام المالي'))) {
         if (reference != null) {
           await Idempotency.clear(CollectionApi.endpoint, reference!);
+        }
+        if (recoveredId == reference) {
+          recoveredId = null;
+          recoveredFields = null;
         }
         reference = null;
         if (mounted) setState(() => error = e);
@@ -374,6 +486,15 @@ class _CollectionRequestPageState extends State<CollectionRequestPage> {
           Text((automatic ? 'cr_auto' : 'cr_review').tr()),
           const SizedBox(height: 20),
           button('cr_submit', submit),
+          if (recoveredId != null)
+            TextButton(
+                onPressed: busy
+                    ? null
+                    : () {
+                        reference = recoveredId;
+                        checkStatus();
+                      },
+                child: Text('cr_refresh'.tr())),
         ],
         if (busy) const LinearProgressIndicator(),
         if (error != null)
@@ -433,7 +554,7 @@ class _HistoryState extends State<_History> {
               title: Text(
                   "#${row['id']} · ${'cr_${row['method']}'.tr()} · ${row['amount']} LYD"),
               subtitle: Text(
-                  "${row['created_at'].toString().split('T').first} · ${'cr_${row['status']}'.tr()}"),
+                  "${timeFormated(row['created_at']?.toString()).split(' ').first} · ${'cr_${row['status']}'.tr()}"),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.pop(context, row['request_id'])),
         if (!more && rows.isEmpty) Center(child: Text('cr_empty'.tr())),

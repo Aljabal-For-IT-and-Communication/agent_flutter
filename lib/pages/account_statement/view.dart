@@ -1,3 +1,4 @@
+import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/values/values.dart';
@@ -23,23 +24,18 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(Duration.zero, () {
-      if (mounted) {
-        Logic(context: context).init();
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
+    Logic(context: context).init();
   }
 
   @override
   Widget build(BuildContext context) {
-    // TODO: implement build
     return BlocBuilder<AccountStatementBloc, AccountStatementState>(
         builder: (context, state) {
+      final current = state.version ==
+              context.read<AccountStatementBloc>().recordsRequestVersion &&
+          state.owner == Logic.owner;
+      final statement = current ? state.accountStatement : null;
+      String amount(String? value) => lydUnits(value) == null ? '—' : value!;
       return Container(
           color: AppColors.primaryBackground,
           child: FormScrollView(onRefresh: () => Logic(context: context).refresh(), slivers: [
@@ -80,7 +76,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                       Container(
                         child: Text(
                           "Currently".tr() +
-                              ": ${state.accountStatement?.moneyOwedYou ?? 0}",
+                              ": ${amount(statement?.moneyOwedYou)}",
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: AppColors.primaryText,
@@ -101,26 +97,29 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                             children: [
                               GestureDetector(
                                 onTap: () {
-                                  final fmt =
-                                      DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
-                                  final initial = (state.startDate != null &&
-                                          state.startDate!.isNotEmpty)
-                                      ? (() {
-                                          try {
-                                            return fmt.parse(replaceArabicNumbers(
-                                                state.startDate!));
-                                          } catch (_) {
-                                            return DateTime.now();
-                                          }
-                                        })()
-                                      : DateTime.now();
+                                  final fmt = DateFormat(
+                                      'yyyy-MM-dd HH:mm:ss', 'en');
+                                  final initial =
+                                      (state.startDate != null &&
+                                              state.startDate!.isNotEmpty)
+                                          ? (() {
+                                              try {
+                                                return fmt.parseUtc(
+                                                    replaceArabicNumbers(
+                                                        state.startDate!));
+                                              } catch (_) {
+                                                return libyaClock();
+                                              }
+                                            })()
+                                          : libyaClock();
                                   DatePicker.showDateTimePicker(
                                     context,
                                     showTitleActions: true,
                                     onChanged: (date) {},
                                     onConfirm: (date) {
                                       final formatted =
-                                          replaceArabicNumbers(fmt.format(date));
+                                          replaceArabicNumbers(
+                                              fmt.format(date));
                                       context
                                           .read<AccountStatementBloc>()
                                           .add(StartDateChanged(formatted));
@@ -138,8 +137,8 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                                   padding: EdgeInsets.all(6.w),
                                   decoration: BoxDecoration(
                                     color: AppColors.primaryElement,
-                                    borderRadius:
-                                        BorderRadius.all(Radius.circular(15.w)),
+                                    borderRadius: BorderRadius.all(
+                                        Radius.circular(15.w)),
                                   ),
                                   child: Text(
                                     "Select date from".tr(),
@@ -157,11 +156,12 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                               ),
                               Container(
                                 child: Text(
-                                  replaceArabicNumbers(state.startDate ?? ""),
+                                  replaceArabicNumbers(
+                                      state.startDate ?? ""),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color:
-                                        AppColors.primarySecondaryElementText,
+                                    color: AppColors
+                                        .primarySecondaryElementText,
                                     fontWeight: FontWeight.normal,
                                     fontSize: 12.sp,
                                   ),
@@ -177,26 +177,28 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                             children: [
                               GestureDetector(
                                 onTap: () {
-                                  final fmt =
-                                      DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
+                                  final fmt = DateFormat(
+                                      'yyyy-MM-dd HH:mm:ss', 'en');
                                   final initial = (state.endDate != null &&
                                           state.endDate!.isNotEmpty)
                                       ? (() {
                                           try {
-                                            return fmt.parse(replaceArabicNumbers(
-                                                state.endDate!));
+                                            return fmt.parseUtc(
+                                                replaceArabicNumbers(
+                                                    state.endDate!));
                                           } catch (_) {
-                                            return DateTime.now();
+                                            return libyaClock();
                                           }
                                         })()
-                                      : DateTime.now();
+                                      : libyaClock();
                                   DatePicker.showDateTimePicker(
                                     context,
                                     showTitleActions: true,
                                     onChanged: (date) {},
                                     onConfirm: (date) {
                                       final formatted =
-                                          replaceArabicNumbers(fmt.format(date));
+                                          replaceArabicNumbers(
+                                              fmt.format(date));
                                       context
                                           .read<AccountStatementBloc>()
                                           .add(EndDateChanged(formatted));
@@ -214,8 +216,8 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                                   padding: EdgeInsets.all(6.w),
                                   decoration: BoxDecoration(
                                     color: AppColors.primaryElement,
-                                    borderRadius:
-                                        BorderRadius.all(Radius.circular(15.w)),
+                                    borderRadius: BorderRadius.all(
+                                        Radius.circular(15.w)),
                                   ),
                                   child: Text(
                                     "Select date to".tr(),
@@ -236,8 +238,8 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                                   replaceArabicNumbers(state.endDate ?? ""),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color:
-                                        AppColors.primarySecondaryElementText,
+                                    color: AppColors
+                                        .primarySecondaryElementText,
                                     fontWeight: FontWeight.normal,
                                     fontSize: 12.sp,
                                   ),
@@ -260,13 +262,15 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                             toastInfo(msg: "please select date to".tr());
                             return;
                           }
-                          final fmt = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
-                          DateTime date1 =
-                              fmt.parse(replaceArabicNumbers(state.startDate!));
-                          DateTime date2 =
-                              fmt.parse(replaceArabicNumbers(state.endDate!));
+                          final fmt =
+                              DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
+                          DateTime date1 = fmt.parseUtc(
+                              replaceArabicNumbers(state.startDate!));
+                          DateTime date2 = fmt.parseUtc(
+                              replaceArabicNumbers(state.endDate!));
                           if (date1.isAfter(date2)) {
-                            toastInfo(msg: "date from not After date to!".tr());
+                            toastInfo(
+                                msg: "date from not After date to!".tr());
                             return;
                           }
 
@@ -304,6 +308,16 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                     ],
                   ),
                 )),
+            if (current && state.loading)
+              const SliverToBoxAdapter(child: LinearProgressIndicator()),
+            if (current && state.failed)
+              SliverToBoxAdapter(
+                child: TextButton.icon(
+                  onPressed: () => Logic(context: context).refresh(),
+                  icon: const Icon(Icons.refresh),
+                  label: Text('Retry'.tr()),
+                ),
+              ),
             SliverPadding(
                 padding: EdgeInsets.symmetric(
                   vertical: 10.h,
@@ -322,12 +336,14 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                           Padding(
                             padding: const EdgeInsets.all(8.0),
                             child: Text('name'.tr(),
-                                style: TextStyle(fontWeight: FontWeight.bold)),
+                                style:
+                                    TextStyle(fontWeight: FontWeight.bold)),
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: Text('data'.tr(),
-                                style: TextStyle(fontWeight: FontWeight.bold)),
+                            child: Text('Amount'.tr(),
+                                style:
+                                    TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -339,8 +355,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: Text(
-                                '${state.accountStatement?.currentBalance ?? 0}'),
+                            child: Text(amount(statement?.currentBalance)),
                           ),
                         ],
                       ),
@@ -352,8 +367,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: Text(
-                                '${state.accountStatement?.paidMoney ?? 0}'),
+                            child: Text(amount(statement?.paidMoney)),
                           ),
                         ],
                       ),
@@ -365,8 +379,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: Text(
-                                '${state.accountStatement?.sendBalance ?? 0}'),
+                            child: Text(amount(statement?.sendBalance)),
                           ),
                         ],
                       ),
@@ -378,8 +391,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                           ),
                           Padding(
                             padding: const EdgeInsets.all(8.0),
-                            child: Text(
-                                '${state.accountStatement?.moneyYouOwe ?? 0}'),
+                            child: Text(amount(statement?.moneyYouOwe)),
                           ),
                         ],
                       ),

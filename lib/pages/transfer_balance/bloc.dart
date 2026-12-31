@@ -36,14 +36,21 @@ class TransferBalanceBloc
     AgentItemChanged event,
     Emitter<TransferBalanceState> emit,
   ) {
-    emit(state.copyWith(agentItem: event.agentItem));
+    emit(state.copyWith(
+      agentItem: event.agentItem,
+      clearAgent: event.agentItem == null,
+    ));
   }
 
   void _onSalePointItemChanged(
     SalePointItemChanged event,
     Emitter<TransferBalanceState> emit,
   ) {
-    emit(state.copyWith(salePointItem: event.salePointItem));
+    emit(state.copyWith(
+      salePointItem: event.salePointItem,
+      clearSalePoint: event.salePointItem == null,
+      clearValidationFile: event.salePointItem?.id != state.salePointItem?.id,
+    ));
   }
 
   void _onSalePointChanged(
@@ -86,8 +93,7 @@ class TransferBalanceBloc
     Emitter<TransferBalanceState> emit,
   ) {
     // reset selected recharge type when type changes
-    emit(state.copyWith(
-        type: event.type, rechargeTypeId: null, clearValidationFile: true));
+    emit(state.copyWith(type: event.type, clearRechargeType: true));
   }
 
   void _onAgentChanged(
@@ -96,14 +102,22 @@ class TransferBalanceBloc
   ) {
     // reset selected recharge type when agent changes
     emit(state.copyWith(
-        agent: event.agent, rechargeTypeId: null, clearValidationFile: true));
+      agent: event.agent,
+      clearSalePoint: event.agent != state.agent,
+      clearAgent: event.agent != state.agent,
+      clearRechargeType: true,
+    ));
   }
 
   void _onRechargeTypesChanged(
     RechargeTypesChanged event,
     Emitter<TransferBalanceState> emit,
   ) {
-    emit(state.copyWith(rechargeTypes: event.rechargeTypes));
+    emit(state.copyWith(
+      rechargeTypes: event.rechargeTypes,
+      clearRechargeType:
+          !event.rechargeTypes.any((type) => type.id == state.rechargeTypeId),
+    ));
   }
 
   void _onRechargeTypeSelected(
@@ -112,7 +126,9 @@ class TransferBalanceBloc
   ) {
     // Clear any previously selected file when type changes
     emit(state.copyWith(
-        rechargeTypeId: event.rechargeTypeId, clearValidationFile: true));
+        rechargeTypeId: event.rechargeTypeId,
+        clearRechargeType: event.rechargeTypeId == null,
+        clearValidationFile: true));
   }
 
   void _onReset(
@@ -147,6 +163,7 @@ class TransferBalanceBloc
   ) {
     emit(state.copyWith(
       isLocked: true,
+      clearRechargeType: true,
       agent: 'SalePoint',
       salePointItem: event.salePointItem,
       salePointList: [event.salePointItem],

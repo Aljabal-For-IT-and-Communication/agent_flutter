@@ -203,6 +203,19 @@ class HttpUtil {
         cancelToken: cancelToken,
       );
     } on DioException catch (error) {
+      // A gateway timeout can carry JSON even after commit. Keep the
+      // original ID until a successful lookup confirms the outcome.
+      final status = error.response?.statusCode;
+      final financial = requestOptions.extra?['financialWrite'] == true ||
+          const {
+            'agent/financial_status',
+            'agent/collection_request_status',
+            'agent/recharge_coverage_status',
+            'agent/recharge_coverage_submit',
+          }.contains(path);
+      if (financial && (status == null || status == 408 || status >= 500)) {
+        rethrow;
+      }
       final responseData = error.response?.data;
       if (responseData is Map) {
         final normalized = Map<String, dynamic>.from(responseData);

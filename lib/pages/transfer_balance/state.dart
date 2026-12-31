@@ -41,6 +41,8 @@ class TransferBalanceState {
     List<AgentData>? agentList,
     AgentData? agentItem,
     SalePointData? salePointItem,
+    bool clearAgent = false,
+    bool clearSalePoint = false,
     String? phone,
     String? Amount,
     String? type,
@@ -51,6 +53,7 @@ class TransferBalanceState {
     int? rechargeTypeId,
     String? validationFilePath,
     String? validationFileName,
+    bool clearRechargeType = false,
     bool clearValidationFile = false,
     int? formVersion,
     bool? isLocked,
@@ -62,16 +65,17 @@ class TransferBalanceState {
       Amount: Amount ?? this.Amount,
       type: type ?? this.type,
       agent: agent ?? this.agent,
-      agentItem: agentItem ?? this.agentItem,
-      salePointItem: salePointItem ?? this.salePointItem,
+      agentItem: clearAgent ? null : (agentItem ?? this.agentItem),
+      salePointItem: clearSalePoint ? null : (salePointItem ?? this.salePointItem),
       page: page ?? this.page,
       userProfile: userProfile ?? this.userProfile,
       rechargeTypes: rechargeTypes ?? this.rechargeTypes,
-      rechargeTypeId: rechargeTypeId ?? this.rechargeTypeId,
-      validationFilePath: clearValidationFile
+      rechargeTypeId:
+          clearRechargeType ? null : (rechargeTypeId ?? this.rechargeTypeId),
+      validationFilePath: clearRechargeType || clearValidationFile
           ? null
           : (validationFilePath ?? this.validationFilePath),
-      validationFileName: clearValidationFile
+      validationFileName: clearRechargeType || clearValidationFile
           ? null
           : (validationFileName ?? this.validationFileName),
       formVersion: formVersion ?? this.formVersion,

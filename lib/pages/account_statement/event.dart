@@ -5,9 +5,14 @@ abstract class AccountStatementEvent {
 }
 
 class AccountStatementChanged extends AccountStatementEvent {
-  const AccountStatementChanged(this.accountStatement);
+  const AccountStatementChanged(this.version, this.owner,
+      {this.accountStatement, this.loading = false, this.reset = false});
 
-  final AccountStatementData accountStatement;
+  final int version;
+  final int? owner;
+  final AccountStatementData? accountStatement;
+  final bool loading;
+  final bool reset;
 }
 
 class PageChanged extends AccountStatementEvent {

@@ -321,6 +321,12 @@ class BuildDropdownAgentNameInput extends StatelessWidget {
                   textInputAction: TextInputAction.done,
                   scrollPadding: const EdgeInsets.all(32),
                   controller: agentController,
+                  onChanged: (_) {
+                    final bloc = context.read<TransferBalanceBloc>();
+                    if (bloc.state.agentItem != null) {
+                      bloc.add(const AgentItemChanged(null));
+                    }
+                  },
                   focusNode: focusNode,
                   autofocus: false,
                   decoration: InputDecoration(
@@ -538,6 +544,12 @@ class BuildDropdownSalePointNameInput extends StatelessWidget {
                   textInputAction: TextInputAction.done,
                   scrollPadding: const EdgeInsets.all(32),
                   controller: salePointController,
+                  onChanged: (_) {
+                    final bloc = context.read<TransferBalanceBloc>();
+                    if (bloc.state.salePointItem != null) {
+                      bloc.add(const SalePointItemChanged(null));
+                    }
+                  },
                   focusNode: focusNode,
                   autofocus: false,
                   decoration: InputDecoration(
@@ -724,7 +736,8 @@ class BuildPhoneInput extends StatelessWidget {
 }
 
 class BuildAmountInput extends StatelessWidget {
-  const BuildAmountInput({Key? key}) : super(key: key);
+  const BuildAmountInput({super.key, required this.controller});
+  final TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -759,7 +772,10 @@ class BuildAmountInput extends StatelessWidget {
           child: TextField(
             textInputAction: TextInputAction.done,
             scrollPadding: const EdgeInsets.all(32),
-            keyboardType: TextInputType.number,
+            controller: controller,
+            keyboardType: state.type == 'retrack' && state.agent == 'SalePoint'
+                ? const TextInputType.numberWithOptions(decimal: true)
+                : TextInputType.number,
             key: ValueKey("tb_amount_${state.formVersion}"),
             decoration: InputDecoration(
               hintText: "Enter the Amount to be transferred".tr(),
@@ -810,7 +826,8 @@ class BuildAmountInput extends StatelessWidget {
 }
 
 class BuildBtn extends StatelessWidget {
-  const BuildBtn({Key? key}) : super(key: key);
+  const BuildBtn({super.key, required this.onSubmit});
+  final VoidCallback? onSubmit;
 
   @override
   Widget build(BuildContext context) {
@@ -835,9 +852,7 @@ class BuildBtn extends StatelessWidget {
                 fontSize: 16.sp,
               ),
             ))),
-        onTap: () {
-          Logic(context: context).postTransformation();
-        });
+        onTap: onSubmit);
   }
 }
 
@@ -948,6 +963,13 @@ class BuildValidationAttachmentInput extends StatelessWidget {
                   type: FileType.custom,
                   allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
                 );
+                if (!context.mounted) return;
+                final current = context.read<TransferBalanceBloc>().state;
+                if (current.formVersion != state.formVersion ||
+                    current.salePointItem?.id != state.salePointItem?.id ||
+                    current.rechargeTypeId != state.rechargeTypeId ||
+                    current.agent != state.agent ||
+                    current.type != state.type) return;
                 if (res != null && res.files.isNotEmpty) {
                   final f = res.files.first;
                   if (f.path != null) {

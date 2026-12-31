@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:app/common/entities/user.dart';
+import 'package:app/common/apis/recharge_coverage.dart';
 import 'package:app/common/services/storage.dart';
 import 'package:app/common/style/theme.dart';
 import 'package:app/common/utils/http.dart';
@@ -60,6 +61,75 @@ void main() {
   tearDown(() {
     HttpUtil().dio.close();
     HttpUtil().dio = originalDio;
+  });
+
+  test('concurrent delegated submissions reserve one actor-specific reference',
+      () async {
+    final ids = await Future.wait([
+      PendingCoverageRecharge.save(11, 37, '25.50'),
+      PendingCoverageRecharge.save(11, 37, '25.50'),
+    ]);
+    expect(ids.first.reference, ids.last.reference);
+    expect((await PendingCoverageRecharge.load(11, 37))?.reference,
+        ids.first.reference);
+    await expectLater(
+        PendingCoverageRecharge.save(11, 37, '45'), throwsStateError);
+    expect((await PendingCoverageRecharge.save(12, 37, '25.50')).reference,
+        isNot(ids.first.reference));
+  });
+
+  test('delegation cannot display a different POS from the requested point',
+      () async {
+    HttpUtil().dio.interceptors.clear();
+    HttpUtil().dio.interceptors.add(InterceptorsWrapper(
+        onRequest: (options, handler) => handler.resolve(
+                Response(requestOptions: options, statusCode: 200, data: {
+              'code': 0,
+              'data': {
+                'child_name': 'Test agent',
+                'sale_point': {...server._point, 'id': 99},
+                'recent_recharges': [],
+                'pending_recharges': [],
+              }
+            }))));
+    await expectLater(RechargeCoverageApi.detail(37), throwsFormatException);
+  });
+
+  test('a late delegated status cannot clear the next recharge for this POS',
+      () async {
+    final first = await PendingCoverageRecharge.save(11, 37, '10');
+    final close = PendingCoverageRecharge.clear(11, 37, first.reference);
+    final second = PendingCoverageRecharge.save(11, 37, '20');
+    final late = PendingCoverageRecharge.clear(11, 37, first.reference);
+    await Future.wait([close, late]);
+    final current = await second;
+    expect(current.reference, isNot(first.reference));
+    expect((await PendingCoverageRecharge.load(11, 37))?.reference,
+        current.reference);
+  });
+
+  test('delegated receipt and history preserve Libya midnight and microseconds',
+      () {
+    for (final at in [
+      '2026-12-31T22:00:00.124587Z',
+      '2027-01-01T00:00:00.124587+02:00',
+      '2027-01-01 00:00:00.124587',
+    ]) {
+      final row = {
+        'amount': '1',
+        'created_at': at,
+        'reference': 'synthetic',
+        'status': 'posted'
+      };
+      for (final date in [
+        CoverageReceipt.fromJson(row).postedAt!,
+        CoverageRecharge.fromJson(row).postedAt
+      ]) {
+        expect(date.toUtc(), DateTime.utc(2026, 12, 31, 22, 0, 0, 124, 587));
+        expect(date.year, 2027);
+        expect(date.hour, 0);
+      }
+    }
   });
 
   testWidgets(
@@ -196,6 +266,13 @@ Future<void> _openPoint(
   await _preview(tester, 'coverage-points-${locale.languageCode}');
   await tester.tap(find.text('Al Noor Market'));
   await tester.pumpAndSettle();
+  // Both the read-only parent and a parent allowed to recharge are delegates.
+  // Neither flow grants access to the owner's wallet or withdrawal actions.
+  for (final action in ['Wallet history', 'Maximum retrack', 'retrack']) {
+    expect(find.text(action.tr(), skipOffstage: false), findsNothing);
+  }
+  expect(find.byIcon(Icons.remove_circle_outline, skipOffstage: false),
+      findsNothing);
 }
 
 Future<void> _preview(WidgetTester tester, String name) async {

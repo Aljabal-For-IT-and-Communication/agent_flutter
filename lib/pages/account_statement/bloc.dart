@@ -20,7 +20,16 @@ class AccountStatementBloc
     AccountStatementChanged event,
     Emitter<AccountStatementState> emit,
   ) {
-    emit(state.copyWith(accountStatement: event.accountStatement));
+    if (event.version != recordsRequestVersion) return;
+    emit(AccountStatementState(
+      version: event.version,
+      owner: event.owner,
+      startDate: event.reset ? '' : state.startDate,
+      endDate: event.reset ? '' : state.endDate,
+      accountStatement: event.accountStatement,
+      loading: event.loading,
+      failed: !event.loading && event.accountStatement == null,
+    ));
   }
 
   void _onPageChanged(
@@ -34,13 +43,23 @@ class AccountStatementBloc
     StartDateChanged event,
     Emitter<AccountStatementState> emit,
   ) {
-    emit(state.copyWith(startDate: event.startDate));
+    if (event.startDate == state.startDate) return;
+    emit(AccountStatementState(
+      version: ++recordsRequestVersion,
+      startDate: event.startDate,
+      endDate: state.endDate,
+    ));
   }
 
   void _onEndDateChanged(
     EndDateChanged event,
     Emitter<AccountStatementState> emit,
   ) {
-    emit(state.copyWith(endDate: event.endDate));
+    if (event.endDate == state.endDate) return;
+    emit(AccountStatementState(
+      version: ++recordsRequestVersion,
+      startDate: state.startDate,
+      endDate: event.endDate,
+    ));
   }
 }

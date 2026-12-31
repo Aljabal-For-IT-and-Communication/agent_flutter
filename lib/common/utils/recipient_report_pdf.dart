@@ -1,7 +1,6 @@
 import 'package:app/common/utils/recipient_report.dart';
 import 'package:app/common/utils/date.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -55,11 +54,8 @@ Future<Uint8List> buildRecipientReportPdf({
   }
 
   String date(String value) {
-    final parsed = DateTime.tryParse(replaceArabicNumbers(value));
-    return parsed == null
-        ? '-'
-        : replaceArabicNumbers(DateFormat('yyyy-MM-dd HH:mm:ss', 'en')
-            .format(parsed.toUtc().add(const Duration(hours: 2))));
+    final formatted = timeFormated(value);
+    return formatted.isEmpty ? '-' : formatted;
   }
 
   pw.Widget numericMetadata(String label, String value) => pw.Row(children: [

@@ -1,8 +1,20 @@
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/utils/utils.dart';
-import 'package:dio/dio.dart';
+import 'package:app/global.dart';
+import 'agent_transfer.dart';
 
 class SalePointAPI {
+  static Future<Map<String, dynamic>> _financialRead(
+      String endpoint, Map<String, dynamic> data) async {
+    final actor = Global.storageService.getUserProfile().id;
+    final response = await HttpUtil().post(endpoint, data: data);
+    if (actor != Global.storageService.getUserProfile().id) {
+      throw StateError('Financial session changed');
+    }
+    if (response['code'] != 0) throw StateError('Financial data unavailable');
+    return response['data'] as Map<String, dynamic>;
+  }
+
   static Future<SalePointResponseEntity> salePointList() async {
     var response = await HttpUtil().post(
       'agent/sale_point_list',
@@ -54,31 +66,14 @@ class SalePointAPI {
   }
 
   static Future<TransferCollectionResponseEntity> transferCollection(
-      {TransferCollectionRequestEntity? params}) async {
-    const endpoint = 'agent/transfer_collection';
-    final requestId = await Idempotency.getOrCreate(
-      endpoint: endpoint,
-      fingerprintData: {
-        'category': params?.category,
-        'amount': params?.amount,
-        'id': params?.id,
-        'transfer_type': params?.transferType,
-        'file_path': params?.validationFilePath,
-        'file_name': params?.validationFileName,
-      },
-    );
-    final data = params == null ? null : await params.toRequestBody();
-    var response = await HttpUtil().post(
-      endpoint,
-      data: data,
-      options: Options(
-        headers: {Idempotency.headerName: requestId},
-        receiveTimeout: Idempotency.testReceiveTimeout,
-      ),
-    );
-    await Idempotency.clearIfFinal(endpoint, requestId, response);
-    return TransferCollectionResponseEntity.fromJson(response);
-  }
+          {required TransferCollectionRequestEntity params}) =>
+      AgentTransfer.submit(
+        operation: 'transfer_collection',
+        fields: params.toJson(),
+        attachment: params.validationFilePath,
+        attachmentName: params.validationFileName,
+        parse: TransferCollectionResponseEntity.fromJson,
+      );
 
   static Future<SuperRechargeRecordResponseEntity> superRechargeRecordList(
       {PageOnlyRequestEntity? params}) async {
@@ -115,32 +110,30 @@ class SalePointAPI {
     return AccountStatementResponseEntity.fromJson(response);
   }
 
-  static Future<BaseResponseEntity> transferBalance(
-      {TransferBalanceRequestEntity? params}) async {
-    const endpoint = 'agent/transfer_balance';
-    final requestId = await Idempotency.getOrCreate(
-      endpoint: endpoint,
-      fingerprintData: {
-        'category': params?.category,
-        'amount': params?.amount,
-        'id': params?.id,
-        'converter': params?.converter,
-        'transfer_type': params?.transferType,
-        'file_path': params?.validationFilePath,
-        'file_name': params?.validationFileName,
-      },
+  static Future<TransferBalanceResult> transferBalance(
+      {required TransferBalanceRequestEntity params}) {
+    final pointId = params.id!;
+    return AgentTransfer.submit(
+      operation: 'transfer_balance',
+      fields: params.toJson(),
+      attachment: params.validationFilePath,
+      attachmentName: params.validationFileName,
+      parse: (response) => TransferBalanceResult.fromJson(response, pointId),
     );
-    final data = params == null ? null : await params.toRequestBody();
-    var response = await HttpUtil().post(
-      endpoint,
-      data: data,
-      options: Options(
-        headers: {Idempotency.headerName: requestId},
-        receiveTimeout: Idempotency.testReceiveTimeout,
-      ),
-    );
-    await Idempotency.clearIfFinal(endpoint, requestId, response);
-    return BaseResponseEntity.fromJson(response);
+  }
+
+  static Future<RetrackLimit?> retrackLimit(int pointId) async {
+    final data =
+        await _financialRead('agent/retrack_limit', {'sale_point_id': pointId});
+    verifyPoint(data, pointId);
+    return RetrackLimit.whenEnabled(data, pointId);
+  }
+
+  static Future<RechargeProfitPage> rechargeProfits(
+      int pointId, int page) async {
+    final data = await _financialRead(
+        'agent/recharge_profits', {'sale_point_id': pointId, 'page': page});
+    return RechargeProfitPage.fromJson(data, pointId);
   }
 
   static Future<BaseResponseEntity> requestCredit(
@@ -209,13 +202,12 @@ class SalePointAPI {
 
   static Future<SalePointWallet> wallet(int salePointId,
       {bool balanceOnly = false, int? beforeId}) async {
-    final response = await HttpUtil().post('agent/sale_point_wallet', data: {
+    final data = await _financialRead('agent/sale_point_wallet', {
       'sale_point_id': salePointId,
       if (balanceOnly) 'balance_only': true,
       if (beforeId != null) 'before_id': beforeId,
     });
-    if (response['code'] != 0) throw StateError('Wallet unavailable');
-    final wallet = SalePointWallet.fromJson(response['data']);
+    final wallet = SalePointWallet.fromJson(data);
     if (wallet.salePointId != salePointId) {
       throw const FormatException('Wallet sale point mismatch');
     }

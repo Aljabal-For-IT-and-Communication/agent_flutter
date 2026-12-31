@@ -1,3 +1,4 @@
+import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:app/common/entities/entities.dart';
@@ -187,14 +188,14 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                                   state.startDate!.isNotEmpty)
                                               ? (() {
                                                   try {
-                                                    return fmt.parse(
+                                                    return fmt.parseUtc(
                                                         replaceArabicNumbers(
                                                             state.startDate!));
                                                   } catch (_) {
-                                                    return DateTime.now();
+                                                    return libyaClock();
                                                   }
                                                 })()
-                                              : DateTime.now();
+                                              : libyaClock();
                                       DatePicker.showDateTimePicker(
                                         context,
                                         showTitleActions: true,
@@ -270,14 +271,14 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                               state.endDate!.isNotEmpty)
                                           ? (() {
                                               try {
-                                                return fmt.parse(
+                                                return fmt.parseUtc(
                                                     replaceArabicNumbers(
                                                         state.endDate!));
                                               } catch (_) {
-                                                return DateTime.now();
+                                                return libyaClock();
                                               }
                                             })()
-                                          : DateTime.now();
+                                          : libyaClock();
                                       DatePicker.showDateTimePicker(
                                         context,
                                         showTitleActions: true,
@@ -374,9 +375,14 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                           GestureDetector(
                             onTap: () async {
                               if (!_validRange(state, allowAll: true)) return;
-                              await printCollectionReportPdf(
-                                  await Logic(context: context)
-                                      .getAllTransferCollection());
+                              final rows = await Logic(context: context)
+                                  .getAllTransferCollection();
+                              if (!context.mounted) return;
+                              if (rows.any((row) => lydUnits(row.amount) == null)) {
+                                toastInfo(msg: 'Unable to print report'.tr());
+                                return;
+                              }
+                              await printCollectionReportPdf(rows);
                             },
                             child: Container(
                               width: 160.w,

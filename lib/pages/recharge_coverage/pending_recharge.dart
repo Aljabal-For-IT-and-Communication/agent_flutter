@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:app/common/utils/date.dart';
@@ -31,29 +32,79 @@ class PendingCoverageRecharge {
     final saved = prefs.getString(_key(actorId, pointId));
     if (saved == null) return null;
     final json = jsonDecode(saved) as Map<String, dynamic>;
-    return PendingCoverageRecharge(
-        json['amount'] as String, json['reference'] as String);
+    final amount = json['amount'] as String;
+    final reference = json['reference'] as String;
+    if (normalizeCoverageAmount(amount) != amount || reference.trim().isEmpty) {
+      throw const FormatException('Invalid pending recharge');
+    }
+    return PendingCoverageRecharge(amount, reference);
+  }
+
+  // A late status response can arrive after a second screen already saved a
+  // new intention. Check and clear under the same guard used by save.
+  static final _writing = <String, Completer<void>>{};
+
+  static Future<T> _withRecord<T>(
+      String key, Future<T> Function() action) async {
+    while (_writing.containsKey(key)) {
+      await _writing[key]!.future;
+    }
+    _writing[key] = Completer<void>();
+    try {
+      return await action();
+    } finally {
+      _writing.remove(key)!.complete();
+    }
   }
 
   static Future<PendingCoverageRecharge> save(
+      int actorId, int pointId, String amount) async {
+    if (normalizeCoverageAmount(amount) != amount) {
+      throw const FormatException('Invalid recharge amount');
+    }
+    final key = _key(actorId, pointId);
+    final request =
+        await _withRecord(key, () => _save(actorId, pointId, amount));
+    if (request.amount != amount) {
+      throw StateError('Another recharge is pending');
+    }
+    return request;
+  }
+
+  static Future<PendingCoverageRecharge> _save(
       int actorId, int pointId, String amount) async {
     final previous = await load(actorId, pointId);
     if (previous != null) return previous;
     final prefs = await SharedPreferences.getInstance();
     final request = PendingCoverageRecharge(amount, const Uuid().v4());
-    final saved = await prefs.setString(
-        _key(actorId, pointId),
-        jsonEncode({
-          'amount': request.amount,
-          'reference': request.reference,
-        }));
-    if (!saved) throw StateError('Could not save recharge request');
+    try {
+      final saved = await prefs.setString(
+          _key(actorId, pointId),
+          jsonEncode({
+            'amount': request.amount,
+            'reference': request.reference,
+          }));
+      if (!saved) throw StateError('Could not save recharge request');
+    } catch (_) {
+      await prefs.reload();
+      rethrow;
+    }
     return request;
   }
 
-  static Future<void> clear(int actorId, int pointId, String reference) async {
-    if ((await load(actorId, pointId))?.reference != reference) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_key(actorId, pointId));
+  static Future<void> clear(int actorId, int pointId, String reference) {
+    final key = _key(actorId, pointId);
+    return _withRecord(key, () async {
+      if ((await load(actorId, pointId))?.reference != reference) return;
+      final prefs = await SharedPreferences.getInstance();
+      try {
+        if (!await prefs.remove(key)) {
+          throw StateError('Could not clear recharge request');
+        }
+      } catch (_) {
+        await prefs.reload();
+        rethrow;
+      }
+    });
   }
 }

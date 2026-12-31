@@ -1,3 +1,6 @@
+import 'package:app/common/utils/lyd.dart';
+import 'pos_finance.dart';
+
 class SalePointResponseEntity {
   int? code;
   String? msg;
@@ -262,24 +265,38 @@ class SalePointIdRequestEntity {
 class SalePointWallet {
   SalePointWallet.fromJson(Map<String, dynamic> json)
       : salePointId = json['sale_point_id'] as int,
-        balance = json['balance'] as String,
-        history = (json['history'] as List)
+        balance = readLyd(json['balance']) ??
+            (throw const FormatException('Missing wallet balance')),
+        enabled = json['pos_profit_on_sale'] == true,
+        cutoverAt = json['cutover_at'] as String?,
+        sources = json['pos_profit_on_sale'] == true && json['sources'] != null
+            ? WalletSources.fromJson(json['sources'])
+            : null,
+        history = (json['history'] as List? ?? const [])
             .map((row) => WalletEntry.fromJson(row as Map<String, dynamic>))
             .toList(growable: false),
         nextBeforeId = json['next_before_id'] as int?;
 
   final int salePointId;
   final String balance;
+  final bool enabled;
+  final String? cutoverAt;
+  final WalletSources? sources;
   final List<WalletEntry> history;
   final int? nextBeforeId;
 }
 
 class WalletEntry {
   WalletEntry.fromJson(Map<String, dynamic> json)
-      : type = json['type'] as String,
-        amount = json['amount'] as String,
+      : isLegacy = json['is_legacy'] == true,
+        type = json['type'] as String,
+        rechargeId = json['recharge_record_id'] as int?,
+        amount = readLyd(json['amount']) ??
+            (throw const FormatException('Missing wallet amount')),
         createdAt = json['created_at'] as String?;
 
+  final bool isLegacy;
+  final int? rechargeId;
   final String type;
   final String amount;
   final String? createdAt;

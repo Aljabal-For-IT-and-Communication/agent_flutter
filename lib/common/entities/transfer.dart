@@ -1,5 +1,5 @@
+import 'pos_finance.dart';
 import 'package:app/common/utils/date.dart';
-import 'package:dio/dio.dart';
 
 class ShippingOperationResponseEntity {
   int? code;
@@ -31,6 +31,8 @@ class ShippingOperationResponseEntity {
 }
 
 class ShippingOperationData {
+  int? assignedAgentId;
+  int? performedByAgentId;
   String? amount;
   String? rechargeTypeName;
   String? collectTypeName;
@@ -39,6 +41,7 @@ class ShippingOperationData {
   String? firstName;
   String? phone;
   String? profit;
+  RechargeFunding? funding;
 
   ShippingOperationData(
       {this.amount,
@@ -51,6 +54,9 @@ class ShippingOperationData {
       this.profit});
 
   ShippingOperationData.fromJson(Map<String, dynamic> json) {
+    assignedAgentId = int.tryParse(json['assigned_agent_id']?.toString() ?? '');
+    performedByAgentId =
+        int.tryParse(json['performed_by_agent_id']?.toString() ?? '');
     amount = json['amount']?.toString();
     rechargeTypeName = json['recharge_type_name'];
     collectTypeName = json['collect_type_name'];
@@ -59,10 +65,18 @@ class ShippingOperationData {
     firstName = json['first_name'];
     phone = json['phone'];
     profit = json['profit']?.toString();
+    funding = RechargeFunding.fromRecord(json);
   }
+
+  String? get performedBy =>
+      (performedByAgentId ?? 0) > 0 ? '#$performedByAgentId' : null;
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = new Map<String, dynamic>();
+    if (assignedAgentId != null) data['assigned_agent_id'] = assignedAgentId;
+    if (performedByAgentId != null) {
+      data['performed_by_agent_id'] = performedByAgentId;
+    }
     data['amount'] = this.amount;
     data['recharge_type_name'] = this.rechargeTypeName;
     data['collect_type_name'] = this.collectTypeName;
@@ -102,25 +116,6 @@ class TransferBalanceRequestEntity {
         "converter": converter,
         "transfer_type": transferType,
       };
-
-  // Build multipart form when validation file exists
-  Future<dynamic> toRequestBody() async {
-    if (validationFilePath != null && validationFilePath!.isNotEmpty) {
-      return FormData.fromMap({
-        "id": id,
-        "category": category,
-        "amount": amount,
-        "converter": converter,
-        "transfer_type": transferType,
-        // Backend field name for file
-        "file": await MultipartFile.fromFile(
-          validationFilePath!,
-          filename: validationFileName ?? 'attachment',
-        ),
-      });
-    }
-    return toJson();
-  }
 }
 
 class TransferRecordListRequestEntity {
@@ -165,22 +160,6 @@ class TransferCollectionRequestEntity {
         "id": id,
         "transfer_type": transferType,
       };
-
-  Future<dynamic> toRequestBody() async {
-    if (validationFilePath != null && validationFilePath!.isNotEmpty) {
-      return FormData.fromMap({
-        "category": category,
-        "amount": amount,
-        "id": id,
-        "transfer_type": transferType,
-        "file": await MultipartFile.fromFile(
-          validationFilePath!,
-          filename: validationFileName ?? 'attachment',
-        ),
-      });
-    }
-    return toJson();
-  }
 }
 
 class AgentRechargeRecordResponseEntity {
@@ -217,6 +196,9 @@ class AgentRechargeRecordResponseEntity {
 }
 
 class AgentRechargeRecordData {
+  RechargeFunding? funding;
+  String? profit;
+  int? assignedAgentId;
   String? amount;
   String? collectTypeName;
   String? rechargeTypeName;
@@ -251,6 +233,9 @@ class AgentRechargeRecordData {
     id = json['id'];
     phone = json['phone'];
     businessName = json['business_name'];
+    funding = RechargeFunding.fromRecord(json);
+    profit = json['profit']?.toString();
+    assignedAgentId = json['assigned_agent_id'];
     performedByAgentId = json['performed_by_agent_id'];
     performedByName = json['performed_by_name'];
     reference = json['reference'];
@@ -501,6 +486,7 @@ class TransferCollectionResponseEntity {
 }
 
 class TransferCollectionData {
+  String? debt;
   String? amount;
   String? createdAt;
   int? id;
@@ -523,6 +509,7 @@ class TransferCollectionData {
     createdAt = json['created_at'];
     id = json['id'];
     name = json['name'];
+    debt = json['debt']?.toString();
     phone = json['phone'];
     collectTypeName = json['collect_type_name'];
     rechargeTypeName = json['recharge_type_name'];

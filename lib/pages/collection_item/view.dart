@@ -1,3 +1,4 @@
+import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/values/values.dart';
 import 'package:app/common/widgets/widgets.dart';
@@ -12,7 +13,6 @@ import 'package:app/common/utils/i18n.dart';
 import '../../common/apis/sale_point.dart';
 import '../../common/entities/transfer.dart';
 import 'package:app/common/entities/entities.dart';
-import '../../common/utils/logger.dart';
 import '../../common/utils/security.dart';
 import 'bloc.dart';
 import 'widget.dart';
@@ -52,20 +52,38 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
     super.dispose();
   }
 
-  postTransformation() async {
+  bool _submitting = false;
+
+  Future<void> postTransformation() async {
+    if (_submitting) return;
+    _submitting = true;
+    try {
+      await _submit();
+    } finally {
+      _submitting = false;
+    }
+  }
+
+  Future<void> _submit() async {
     final state = context.read<CollectionItemBloc>().state;
-    String Amount = state.Amount;
+    final amount = positiveLyd(state.Amount);
     // String phone = state.phone;
     // if(phone.isEmpty){
     //   toastInfo(msg: "First Name not empty!");
     //   return;
     // }
-    if (Amount.isEmpty) {
+    if (state.Amount.isEmpty) {
       toastInfo(msg: "Amount not empty!".tr());
       return;
     }
 
-    if (state.agentItem == null && state.salePointItem == null) {
+    if (amount == null) {
+      toastInfo(msg: 'The transfer amount is error！'.tr());
+      return;
+    }
+    if (state.agent == 'Agent'
+        ? state.agentItem?.id == null
+        : state.salePointItem?.id == null) {
       toastInfo(msg: "Please select agent or sale point!".tr());
       return;
     }
@@ -79,13 +97,13 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
     EasyLoading.show(
         indicator: CircularProgressIndicator(),
         maskType: EasyLoadingMaskType.clear,
-        dismissOnTap: true);
+        dismissOnTap: false);
     TransferCollectionRequestEntity entity = TransferCollectionRequestEntity();
 
     entity.id =
         state.agent == "Agent" ? state.agentItem?.id : state.salePointItem?.id;
     entity.category = state.agent;
-    entity.amount = state.Amount;
+    entity.amount = amount;
     entity.transferType = state.collectTypeId;
     // If selected collect type needs validation, ensure file is picked
     final selected = state.collectTypes.firstWhere(
@@ -105,7 +123,8 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
     try {
       var result = await SalePointAPI.transferCollection(params: entity);
       EasyLoading.dismiss();
-      toastInfo(msg: trServerMessage("${result.msg}"));
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      toastInfo(msg: trServerMessage(result.msg ?? ''));
       if (result.code == 0) {
         final isLocked = state.isLocked;
 
@@ -113,7 +132,7 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
           // Pop back to sale_point_detail with result data
           Navigator.of(context).pop({
             'type': 'collect',
-            'amount': state.Amount,
+            'amount': amount,
           });
           return;
         }
@@ -121,28 +140,23 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
         // Clear all fields and dropdowns
         context.read<CollectionItemBloc>().add(const ResetCollectionItem());
         context.read<CollectionItemBloc>().add(IsShowChanged(false));
-        double amountOwed = 0;
-        double amounts = double.parse(state.Amount);
-        if (state.agent == "Agent") {
-          double balance = double.parse(state.agentItem?.balance ?? "0");
-          amountOwed = balance - amounts;
-          if (amountOwed.isNaN || amountOwed.isInfinite) {
-            amountOwed = 0;
-          }
-        } else {
-          double balance = double.parse(state.salePointItem?.balance ?? "0");
-          amountOwed = balance - amounts;
-          if (amountOwed.isNaN || amountOwed.isInfinite) {
-            amountOwed = 0;
+        // Use the confirmed debt for a POS. An approval request alone
+        // cannot prove any balance moved. Agent-to-agent keeps its old path.
+        String? debt = result.data?.debt;
+        if (state.agent == 'Agent' && debt == null) {
+          final previous = lydUnits(state.agentItem?.balance);
+          if (previous != null) {
+            debt = fourPlaces(previous - lydUnits(amount)!);
           }
         }
+        final amountOwed = debt ?? 'Unavailable'.tr();
         showDialog(
           context: context,
           builder: (contexts) {
             return AlertDialog(
               title: null,
+              scrollable: true,
               content: Container(
-                height: 370.h,
                 padding: EdgeInsets.only(
                     top: 20.h, left: 16.w, right: 16.w, bottom: 20.h),
                 child: Column(
@@ -207,7 +221,7 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
                     ),
                     Container(
                       child: Text(
-                        "Amount to be collected".tr() + ": ${state.Amount}",
+                        "Amount to be collected".tr() + ": $amount",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppColors.primaryText,
@@ -219,35 +233,37 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
                     SizedBox(
                       height: 20.h,
                     ),
-                    GestureDetector(
-                        child: Container(
-                            height: 40.h,
-                            width: 140.w,
-                            margin: EdgeInsets.only(
-                                top: 20.h, left: 0.w, right: 0.w),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryElement,
-                              borderRadius:
-                                  BorderRadius.all(Radius.circular(10.w)),
-                            ),
-                            child: Center(
-                                child: Text(
-                              "PDF Print".tr(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.primaryBackground,
-                                fontWeight: FontWeight.normal,
-                                fontSize: 16.sp,
+                    if (result.data?.id != null)
+                      GestureDetector(
+                          child: Container(
+                              height: 40.h,
+                              width: 140.w,
+                              margin: EdgeInsets.only(
+                                  top: 20.h, left: 0.w, right: 0.w),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryElement,
+                                borderRadius:
+                                    BorderRadius.all(Radius.circular(10.w)),
                               ),
-                            ))),
-                        onTap: () async {
-                          await printPdf(result.data!,
-                              businessName: state.agent == "Agent"
-                                  ? ""
-                                  : (state.salePointItem?.businessName ?? ""));
-                          Navigator.pop(contexts);
-                          Navigator.pop(context);
-                        }),
+                              child: Center(
+                                  child: Text(
+                                "PDF Print".tr(),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.primaryBackground,
+                                  fontWeight: FontWeight.normal,
+                                  fontSize: 16.sp,
+                                ),
+                              ))),
+                          onTap: () async {
+                            await printPdf(result.data!,
+                                businessName: state.agent == "Agent"
+                                    ? ""
+                                    : (state.salePointItem?.businessName ??
+                                        ""));
+                            Navigator.pop(contexts);
+                            Navigator.pop(context);
+                          }),
                     GestureDetector(
                         child: Container(
                             height: 40.h,
@@ -282,10 +298,9 @@ class _CollectionItemPageState extends State<CollectionItemPage> {
         Logic(context: context).init();
         //  Navigator.pop(context);
       }
-    } catch (e) {
+    } catch (_) {
       EasyLoading.dismiss();
-      toastInfo(msg: trServerMessage('internet error'));
-      Logger.write("${e}");
+      if (mounted) toastInfo(msg: 'Transfer outcome unknown'.tr());
     }
   }
 

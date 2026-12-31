@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/pos_finance.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/utils/utils.dart';
 import 'package:app/common/values/constant.dart';
@@ -273,6 +274,18 @@ class BuildListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // TODO: implement build
+    if (item.funding != null) {
+      return RechargeSummary(
+        funding: item.funding!,
+        name: item.businessName ?? item.firstName,
+        phone: item.phone,
+        rechargeType: item.rechargeTypeName,
+        collectionType: item.collectTypeName,
+        requestedAt: item.createdAt,
+        assignedAgentId: item.assignedAgentId,
+        performedBy: item.performedBy,
+      );
+    }
     return GestureDetector(
       onTap: () {
         // Navigator.of(context).pushNamed(AppRoutes.MessageDetail,arguments: item);
@@ -367,6 +380,16 @@ class BuildListItem extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (item.performedBy != null)
+                  for (final line in [
+                    if (item.assignedAgentId != null)
+                      '${"Assigned agent".tr()} #${item.assignedAgentId}',
+                    '${"Performed by".tr()} ${item.performedBy}',
+                  ])
+                    SizedBox(
+                      width: 170.w,
+                      child: Text(line, style: TextStyle(fontSize: 12.sp)),
+                    ),
               ],
             ),
             Column(

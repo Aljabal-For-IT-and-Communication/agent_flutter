@@ -157,7 +157,7 @@ class _ShippingOperationPageState extends State<ShippingOperationPage> {
                                         .read<ShippingOperationBloc>()
                                         .add(DayChanged(""));
                                   },
-                                      currentTime: DateTime.now(),
+                                      currentTime: libyaClock(),
                                       locale: pickerLocaleFrom(context));
                                 },
                                 child: Container(

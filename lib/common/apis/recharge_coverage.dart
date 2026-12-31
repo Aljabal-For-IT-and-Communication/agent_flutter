@@ -1,4 +1,6 @@
+import 'package:app/common/utils/date.dart';
 import 'package:app/common/utils/http.dart';
+import 'package:app/global.dart';
 
 class RechargeCoverageException implements Exception {
   const RechargeCoverageException(this.message);
@@ -42,7 +44,8 @@ class CoverageSalePointList {
 class CoverageRecharge {
   CoverageRecharge.fromJson(Map<String, dynamic> json)
       : amount = json['amount'] as String,
-        postedAt = DateTime.parse(json['created_at'] as String),
+        postedAt = parseFinancialTime(json['created_at'] as String) ??
+            (throw const FormatException('Invalid recharge date')),
         performedBy = json['performed_by_name'] as String?,
         reference = json['reference'] as String?;
 
@@ -74,6 +77,7 @@ enum CoverageStatus { posted, rejected, notFound }
 class CoverageReceipt {
   CoverageReceipt.fromJson(Map<String, dynamic> json)
       : reference = json['reference'] as String,
+        salePointId = json['sale_point_id'] as int?,
         status = switch (json['status']) {
           'posted' => CoverageStatus.posted,
           'rejected' => CoverageStatus.rejected,
@@ -84,13 +88,14 @@ class CoverageReceipt {
         amount = json['amount'] as String?,
         availableBalance = json['available_balance'] as String?,
         amountOwed = json['amount_owed'] as String?,
-        postedAt = DateTime.tryParse(json['created_at']?.toString() ?? ''),
+        postedAt = parseFinancialTime(json['created_at']?.toString() ?? ''),
         reason = json['reason'] as String?,
         performedBy = json['performed_by_name'] as String?;
 
   final String reference;
   final CoverageStatus status;
   final int? operationId;
+  final int? salePointId;
   final String? amount;
   final String? availableBalance;
   final String? amountOwed;
@@ -107,9 +112,14 @@ class RechargeCoverageApi {
       CoverageSalePointList.fromJson(
           _jsonMap(await _post('points', {'child_agent_id': childId})));
 
-  static Future<CoverageSalePointDetail> detail(int pointId) async =>
-      CoverageSalePointDetail.fromJson(
-          _jsonMap(await _post('point', {'sale_point_id': pointId})));
+  static Future<CoverageSalePointDetail> detail(int pointId) async {
+    final detail = CoverageSalePointDetail.fromJson(
+        _jsonMap(await _post('point', {'sale_point_id': pointId})));
+    if (detail.point.id != pointId) {
+      throw const FormatException('Coverage point mismatch');
+    }
+    return detail;
+  }
 
   static Future<CoverageReceipt> submit(
           int pointId, String amount, String reference) async =>
@@ -142,8 +152,12 @@ class RechargeCoverageApi {
   }
 
   static Future<dynamic> _post(String action, Map<String, dynamic> data) async {
+    final actor = Global.storageService.getUserProfile().id;
     final response = _jsonMap(
         await HttpUtil().post('agent/recharge_coverage_$action', data: data));
+    if (Global.storageService.getUserProfile().id != actor) {
+      throw StateError('Coverage agent changed');
+    }
     if (response['code'] != 0) {
       throw RechargeCoverageException(response['msg']?.toString() ?? '');
     }

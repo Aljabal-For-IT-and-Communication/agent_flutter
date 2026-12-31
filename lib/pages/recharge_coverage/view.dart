@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:app/common/apis/recharge_coverage.dart';
 import 'package:app/common/utils/date.dart';
+import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/values/colors.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/global.dart';
@@ -317,6 +318,7 @@ class _CoveragePointPageState extends State<_CoveragePointPage> {
           if (error is RechargeCoverageException) {
             rejectionMessage = error.message;
           }
+          if (Global.storageService.getUserProfile().id != _actorId) rethrow;
           // The write may have posted before its response was interrupted.
           result = await RechargeCoverageApi.status(request.reference);
         }
@@ -331,6 +333,10 @@ class _CoveragePointPageState extends State<_CoveragePointPage> {
           });
         }
         return;
+      }
+      if ((result.salePointId != null && result.salePointId != widget.pointId) ||
+          lydUnits(result.amount) != lydUnits(request.amount)) {
+        throw const FormatException('Delegated recharge mismatch');
       }
       await PendingCoverageRecharge.clear(
           _actorId!, widget.pointId, request.reference);
@@ -551,7 +557,7 @@ class _CoverageHistoryPageState extends State<_CoverageHistoryPage> {
 }
 
 String _formatDate(DateTime time) {
-  final tripoli = time.toUtc().add(const Duration(hours: 2));
+  final tripoli = libyaTime(time);
   return replaceArabicNumbers(
       DateFormat('yyyy-MM-dd HH:mm', 'en').format(tripoli));
 }

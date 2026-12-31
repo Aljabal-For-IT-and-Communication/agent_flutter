@@ -1,3 +1,5 @@
+import 'package:app/common/apis/sale_point.dart';
+import 'package:app/common/widgets/pos_finance.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/values/values.dart';
 // import 'package:app/common/widgets/widgets.dart';
@@ -22,13 +24,79 @@ class TransferBalancePage extends StatefulWidget {
 }
 
 class _TransferBalancePageState extends State<TransferBalancePage> {
+  final _amount = TextEditingController();
+  late final int _openingVersion;
+  RetrackLimit? _limit;
+  int _limitRevision = 0;
+  bool _loadingLimit = false;
+  bool _failedLimit = false;
+  bool _submitting = false;
+
+  int? _retrackId(TransferBalanceState state) => state.agent == 'SalePoint' &&
+          state.type == 'retrack' &&
+          state.salePointItem?.hasWalletView == true
+      ? state.salePointItem?.id
+      : null;
+
+  Future<void> _refreshLimit(int? id) async {
+    final revision = ++_limitRevision;
+    setState(() {
+      _loadingLimit = id != null;
+      _failedLimit = false;
+      _limit = null;
+    });
+    if (id == null) return;
+    try {
+      final result = await SalePointAPI.retrackLimit(id);
+      if (mounted && revision == _limitRevision) {
+        setState(() {
+          _limit = result;
+          _loadingLimit = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && revision == _limitRevision) {
+        setState(() {
+          _failedLimit = true;
+          _loadingLimit = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    final version = _limitRevision;
+    try {
+      await Logic(context: context).postTransformation(onLimit: (limit) {
+        if (mounted &&
+            version == _limitRevision &&
+            _retrackId(context.read<TransferBalanceBloc>().state) ==
+                limit.pointId) {
+          setState(() {
+            ++_limitRevision;
+            _limit = limit;
+            _failedLimit = false;
+            _loadingLimit = false;
+          });
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    // This bloc outlives the route, including system Back and successful pops.
+    final bloc = context.read<TransferBalanceBloc>();
+    _openingVersion = bloc.state.formVersion;
+    bloc.add(const ResetTransferBalance());
     Future.delayed(Duration.zero, () {
       if (mounted) {
         var userProfile = Global.storageService.getUserProfile();
-        context.read<TransferBalanceBloc>().add(AmountChanged(""));
         context
             .read<TransferBalanceBloc>()
             .add(UserProfileChanged(userProfile));
@@ -52,14 +120,23 @@ class _TransferBalancePageState extends State<TransferBalancePage> {
 
   @override
   void dispose() {
+    _amount.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     // TODO: implement build
-    return BlocBuilder<TransferBalanceBloc, TransferBalanceState>(
+    return BlocConsumer<TransferBalanceBloc, TransferBalanceState>(
+        listenWhen: (previous, next) =>
+            previous.formVersion != next.formVersion ||
+            _retrackId(previous) != _retrackId(next),
+        listener: (context, state) {
+          if (state.Amount.isEmpty) _amount.clear();
+          _refreshLimit(_retrackId(state));
+        },
         builder: (context, state) {
+      if (state.formVersion == _openingVersion) return const SizedBox.shrink();
       return Scaffold(
           resizeToAvoidBottomInset: true,
           backgroundColor: AppColors.primaryBackground,
@@ -104,25 +181,41 @@ class _TransferBalancePageState extends State<TransferBalancePage> {
                   horizontal: 16.w,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: state.agent == "SalePoint" && state.type == "recharge"
-                      ? BuildDropdownRechargeTypeInput()
-                      : Container(),
+                  child:
+                      state.agent == "SalePoint" && state.type == "recharge"
+                          ? BuildDropdownRechargeTypeInput()
+                          : Container(),
                 )),
-            // SliverPadding(
-            //     padding: EdgeInsets.symmetric(
-            //       vertical: 0.h,
-            //       horizontal: 16.w,
-            //     ),
-            //     sliver: SliverToBoxAdapter(
-            //       child: BuildPhoneInput(),
-            //     )),
+            if (_retrackId(state) != null)
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                sliver: SliverToBoxAdapter(
+                    child: _loadingLimit
+                        ? const LinearProgressIndicator()
+                        : _failedLimit
+                            ? TextButton.icon(
+                                onPressed: () =>
+                                    _refreshLimit(_retrackId(state)),
+                                icon: const Icon(Icons.refresh),
+                                label: Text('Retry retrack limit'.tr()))
+                            : _limit == null
+                                ? const SizedBox.shrink()
+                                : RetrackBreakdown(
+                                    limit: _limit!,
+                                    onUseMaximum: (value) {
+                                      _amount.text = value;
+                                      context
+                                          .read<TransferBalanceBloc>()
+                                          .add(AmountChanged(value));
+                                    })),
+              ),
             SliverPadding(
                 padding: EdgeInsets.symmetric(
                   vertical: 0.h,
                   horizontal: 16.w,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: BuildAmountInput(),
+                  child: BuildAmountInput(controller: _amount),
                 )),
             SliverPadding(
                 padding: EdgeInsets.symmetric(
@@ -194,7 +287,8 @@ class _TransferBalancePageState extends State<TransferBalancePage> {
                       ),
                       Container(
                         child: Text(
-                          "Amount to be transferred".tr() + ": ${state.Amount}",
+                          "Amount to be transferred".tr() +
+                              ": ${state.Amount}",
                           textAlign: TextAlign.left,
                           style: TextStyle(
                             color: AppColors.primaryText,
@@ -230,7 +324,7 @@ class _TransferBalancePageState extends State<TransferBalancePage> {
                   horizontal: 16.w,
                 ),
                 sliver: SliverToBoxAdapter(
-                  child: BuildBtn(),
+                  child: BuildBtn(onSubmit: _submitting ? null : _submit),
                 )),
           ]));
     });

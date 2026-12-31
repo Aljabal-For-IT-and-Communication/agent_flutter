@@ -16,10 +16,8 @@ String _name(String? first, String? middle, String? last) =>
         .join(' '));
 
 String _activity(String? amount, String? date) {
-  final parsed = DateTime.tryParse(replaceArabicNumbers(date ?? ''));
-  if (parsed == null) return _value(amount);
-  final stamp =
-      DateFormat('yyyy-MM-dd HH:mm:ss', 'en').format(parsed.toLocal());
+  final stamp = timeFormated(date);
+  if (stamp.isEmpty) return _value(amount);
   return '${_value(amount)}\n$stamp';
 }
 
@@ -70,7 +68,7 @@ Future<Uint8List> buildBalanceListPdf({
   final logo = pw.MemoryImage(
       Uint8List.sublistView(await rootBundle.load('assets/icons/logo1.png')));
   final doc = pw.Document(title: title, author: 'Alafdal');
-  final stamp = DateFormat('yyyy-MM-dd HH:mm', 'en').format(DateTime.now());
+  final stamp = DateFormat('yyyy-MM-dd HH:mm', 'en').format(libyaClock());
   pw.TableRow tableRow(List<String> values, int index) {
     final heading = index < 0;
     return pw.TableRow(

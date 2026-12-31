@@ -1,0 +1,468 @@
+{
+  "bulk_history": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "pos_profit_on_sale": true,
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "sources": {
+        "deficit_gift": "0",
+        "deficit_profit": "0",
+        "deficit_refund": "0",
+        "earned_profit": "0",
+        "gift": "0",
+        "legacy": "0",
+        "other": "0",
+        "recharge": "0"
+      },
+      "sale_point_id": 7,
+      "balance": "0",
+      "history": [
+        {
+          "is_legacy": false,
+          "id": 2,
+          "amount": "-0.8",
+          "type": "Points transfer",
+          "created_at": "2026-02-01T04:00:00.123456+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 1,
+          "amount": "0.8",
+          "type": "BulkProfit",
+          "created_at": "2026-02-01T04:00:00.123456+02:00"
+        }
+      ]
+    }
+  },
+  "bulk_summary": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "has_more": false,
+      "list": [
+        {
+          "recharge_record_id": 1,
+          "funded_at": "2026-02-01T04:00:00.123456+02:00",
+          "original_amount": "19.2",
+          "source_type": "custom_bulk",
+          "credit_remaining": "0",
+          "wallet_gift_remaining": "0",
+          "wallet_refund_remaining": "0",
+          "wallet_profit_remaining": "0",
+          "remaining": "0",
+          "sold": "19.2",
+          "retracked": "0",
+          "earned_profit": "0.8",
+          "effective_rate": "4",
+          "reversed": "0",
+          "recovered": "0",
+          "deficit_settled": "0",
+          "restored_profit": "0",
+          "custom_gross": "20",
+          "custom_net": "19.2"
+        }
+      ],
+      "pos_profit_on_sale": true,
+      "sale_point_id": 7
+    }
+  },
+  "denied_agent_profits": {
+    "code": -1,
+    "msg": "Wallet not available",
+    "data": null
+  },
+  "denied_agent_wallet": {
+    "code": -1,
+    "msg": "Wallet not available",
+    "data": null
+  },
+  "denied_limit": {
+    "code": -1,
+    "msg": "Sale Point does not exist!",
+    "data": null
+  },
+  "duplicate_recharge": {
+    "code": -1,
+    "msg": "تم رفض الطلب المكرر. تمت العملية السابقة بمبلغ 4.0000 د.ل يوم 2026-12-31 الساعة 12:48:33 بتوقيت ليبيا.",
+    "data": null
+  },
+  "final_wallet": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "pos_profit_on_sale": true,
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "sources": {
+        "deficit_gift": "0",
+        "deficit_profit": "0",
+        "deficit_refund": "0",
+        "earned_profit": "0",
+        "gift": "0",
+        "legacy": "0",
+        "other": "0",
+        "recharge": "0"
+      },
+      "sale_point_id": 7,
+      "balance": "0",
+      "history": [
+        {
+          "recharge_record_id": 1,
+          "is_legacy": false,
+          "id": 5,
+          "amount": "-7.3125",
+          "type": "Retrack",
+          "created_at": "2026-12-31T12:48:34.386383+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 4,
+          "amount": "-0.1875",
+          "type": "ProfitReversal",
+          "created_at": "2026-12-31T12:48:34.351884+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 3,
+          "amount": "7.5",
+          "type": "Refund",
+          "created_at": "2026-12-31T12:48:34.351884+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 2,
+          "amount": "-0.1875",
+          "type": "Points transfer",
+          "created_at": "2026-12-31T12:48:34.188426+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 1,
+          "amount": "0.1875",
+          "type": "SaleProfit",
+          "created_at": "2026-12-31T12:48:34.17661+02:00"
+        }
+      ]
+    }
+  },
+  "legacy_limit": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "sale_point_id": 7,
+      "pos_profit_on_sale": false,
+      "credit": "100",
+      "debt": "100",
+      "wallet": "3",
+      "eligible_credit": "0",
+      "eligible_wallet": "0",
+      "maximum_retrack": "100"
+    }
+  },
+  "legacy_recharge": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "sale_point_id": 7,
+      "pos_profit_on_sale": false,
+      "credit": "100",
+      "debt": "100",
+      "wallet": "3",
+      "eligible_credit": "0",
+      "eligible_wallet": "0",
+      "maximum_retrack": "100"
+    }
+  },
+  "legacy_wallet": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "pos_profit_on_sale": false,
+      "cutover_at": null,
+      "sale_point_id": 7,
+      "balance": "3",
+      "history": [
+        {
+          "is_legacy": true,
+          "id": 1,
+          "amount": "3",
+          "type": "Recharge",
+          "created_at": "2026-12-31T12:48:33+02:00"
+        }
+      ]
+    }
+  },
+  "limit": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "sale_point_id": 7,
+      "pos_profit_on_sale": true,
+      "credit": "92.5",
+      "debt": "100",
+      "wallet": "7.3125",
+      "eligible_credit": "92.5",
+      "eligible_wallet": "7.3125",
+      "maximum_retrack": "99.8125"
+    }
+  },
+  "over_limit": {
+    "code": -1,
+    "msg": "الحد الأقصى المتاح للاسترجاع هو 99.8125 د.ل.",
+    "data": {
+      "sale_point_id": 7,
+      "pos_profit_on_sale": true,
+      "credit": "92.5",
+      "debt": "100",
+      "wallet": "7.3125",
+      "eligible_credit": "92.5",
+      "eligible_wallet": "7.3125",
+      "maximum_retrack": "99.8125"
+    }
+  },
+  "paused": {
+    "code": -1,
+    "msg": "النظام المالي قيد التحديث حالياً، يرجى المحاولة مرة أخرى بعد قليل.",
+    "data": null
+  },
+  "restored_history": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "pos_profit_on_sale": true,
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "sources": {
+        "deficit_gift": "0",
+        "deficit_profit": "0",
+        "deficit_refund": "0",
+        "earned_profit": "0.3",
+        "gift": "0",
+        "legacy": "0",
+        "other": "0",
+        "recharge": "0"
+      },
+      "sale_point_id": 7,
+      "balance": "0.3",
+      "history": [
+        {
+          "is_legacy": false,
+          "id": 5,
+          "amount": "-10",
+          "type": "RefundRecovery",
+          "created_at": "2026-12-31T12:48:33.923542+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 4,
+          "amount": "0.3",
+          "type": "ProfitRestoration",
+          "created_at": "2026-12-31T12:48:33.923542+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 3,
+          "amount": "-0.3",
+          "type": "ProfitReversal",
+          "created_at": "2026-12-31T12:48:33.7207+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 2,
+          "amount": "10",
+          "type": "Refund",
+          "created_at": "2026-12-31T12:48:33.7207+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 1,
+          "amount": "0.3",
+          "type": "SaleProfit",
+          "created_at": "2026-12-31T12:48:33.535191+02:00"
+        }
+      ]
+    }
+  },
+  "restored_summary": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "has_more": false,
+      "list": [
+        {
+          "recharge_record_id": 2,
+          "funded_at": "2026-12-31T12:48:33.524877+02:00",
+          "original_amount": "96",
+          "source_type": "recharge",
+          "credit_remaining": "90",
+          "wallet_gift_remaining": "0",
+          "wallet_refund_remaining": "0",
+          "wallet_profit_remaining": "0",
+          "remaining": "90",
+          "sold": "6",
+          "retracked": "0",
+          "earned_profit": "0.18",
+          "effective_rate": "3",
+          "reversed": "0.18",
+          "recovered": "0",
+          "deficit_settled": "0",
+          "restored_profit": "0.18"
+        },
+        {
+          "recharge_record_id": 1,
+          "funded_at": "2026-12-31T12:48:33.515433+02:00",
+          "original_amount": "4",
+          "source_type": "recharge",
+          "credit_remaining": "0",
+          "wallet_gift_remaining": "0",
+          "wallet_refund_remaining": "0",
+          "wallet_profit_remaining": "0",
+          "remaining": "0",
+          "sold": "4",
+          "retracked": "0",
+          "earned_profit": "0.12",
+          "effective_rate": "3",
+          "reversed": "0.12",
+          "recovered": "0",
+          "deficit_settled": "0",
+          "restored_profit": "0.12"
+        }
+      ],
+      "pos_profit_on_sale": true,
+      "sale_point_id": 7
+    }
+  },
+  "retrack_status": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "request_id": "exact",
+      "result": {
+        "debt": "0.1875",
+        "credit": "0",
+        "wallet": "0",
+        "sale_point_id": 7,
+        "eligible_credit": "0",
+        "eligible_wallet": "0",
+        "maximum_retrack": "0",
+        "pos_profit_on_sale": true
+      },
+      "status": "confirmed"
+    }
+  },
+  "retracked": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "sale_point_id": 7,
+      "pos_profit_on_sale": true,
+      "credit": "0",
+      "debt": "0.1875",
+      "wallet": "0",
+      "eligible_credit": "0",
+      "eligible_wallet": "0",
+      "maximum_retrack": "0"
+    }
+  },
+  "summary": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "has_more": false,
+      "list": [
+        {
+          "recharge_record_id": 2,
+          "funded_at": "2026-12-31T12:48:33.524877+02:00",
+          "original_amount": "96",
+          "source_type": "recharge",
+          "credit_remaining": "90",
+          "wallet_gift_remaining": "0",
+          "wallet_refund_remaining": "0",
+          "wallet_profit_remaining": "0",
+          "remaining": "90",
+          "sold": "6",
+          "retracked": "0",
+          "earned_profit": "0.18",
+          "effective_rate": "3",
+          "reversed": "0",
+          "recovered": "0",
+          "deficit_settled": "0",
+          "restored_profit": "0"
+        },
+        {
+          "recharge_record_id": 1,
+          "funded_at": "2026-12-31T12:48:33.515433+02:00",
+          "original_amount": "4",
+          "source_type": "recharge",
+          "credit_remaining": "0",
+          "wallet_gift_remaining": "0",
+          "wallet_refund_remaining": "0",
+          "wallet_profit_remaining": "0",
+          "remaining": "0",
+          "sold": "4",
+          "retracked": "0",
+          "earned_profit": "0.12",
+          "effective_rate": "3",
+          "reversed": "0",
+          "recovered": "0",
+          "deficit_settled": "0",
+          "restored_profit": "0"
+        }
+      ],
+      "pos_profit_on_sale": true,
+      "sale_point_id": 7
+    }
+  },
+  "wallet": {
+    "code": 0,
+    "msg": "OK",
+    "data": {
+      "pos_profit_on_sale": true,
+      "cutover_at": "2026-01-01T04:00:00.123456+02:00",
+      "sources": {
+        "deficit_gift": "0",
+        "deficit_profit": "0",
+        "deficit_refund": "0",
+        "earned_profit": "0",
+        "gift": "0",
+        "legacy": "0",
+        "other": "0",
+        "recharge": "7.3125"
+      },
+      "sale_point_id": 7,
+      "balance": "7.3125",
+      "history": [
+        {
+          "is_legacy": false,
+          "id": 4,
+          "amount": "-0.1875",
+          "type": "ProfitReversal",
+          "created_at": "2026-12-31T12:48:34.351884+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 3,
+          "amount": "7.5",
+          "type": "Refund",
+          "created_at": "2026-12-31T12:48:34.351884+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 2,
+          "amount": "-0.1875",
+          "type": "Points transfer",
+          "created_at": "2026-12-31T12:48:34.188426+02:00"
+        },
+        {
+          "is_legacy": false,
+          "id": 1,
+          "amount": "0.1875",
+          "type": "SaleProfit",
+          "created_at": "2026-12-31T12:48:34.17661+02:00"
+        }
+      ]
+    }
+  }
+}

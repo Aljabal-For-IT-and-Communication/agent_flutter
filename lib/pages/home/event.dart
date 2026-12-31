@@ -4,6 +4,10 @@ abstract class HomeEvent {
   const HomeEvent();
 }
 
+class HomeSuspended extends HomeEvent {
+  const HomeSuspended();
+}
+
 class UserProfileChanged extends HomeEvent {
   const UserProfileChanged(this.userProfile);
 

@@ -1,3 +1,4 @@
+import 'package:app/common/utils/lyd.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:app/common/entities/entities.dart';
@@ -121,7 +122,7 @@ Future<bool> printCollectionReportPdf(
           style: pw.TextStyle(font: ttf, fontSize: 24))));
   widgets.add(pw.SizedBox(height: 20));
 
-  double overallTotal = 0;
+  var overallTotal = BigInt.zero;
 
   if (collectionList.isEmpty) {
     widgets.add(pw.Center(
@@ -216,12 +217,12 @@ Future<bool> printCollectionReportPdf(
               },
       ));
 
-      double groupTotal = group.fold(
-          0, (sum, item) => sum + (double.tryParse(item.amount ?? '0') ?? 0));
+      final groupTotal =
+          group.fold(BigInt.zero, (sum, item) => sum + lydUnits(item.amount)!);
       widgets.add(pw.SizedBox(height: 10));
       widgets.add(pw.Align(
         alignment: pw.Alignment.centerRight,
-        child: pw.Text("${"Subtotal".tr()}: ${groupTotal.toStringAsFixed(2)}",
+        child: pw.Text("${"Subtotal".tr()}: ${fourPlaces(groupTotal)}",
             style: pw.TextStyle(font: ttf, fontWeight: pw.FontWeight.bold)),
       ));
       widgets.add(pw.SizedBox(height: 20));
@@ -229,11 +230,11 @@ Future<bool> printCollectionReportPdf(
     }
 
     // Calculate collectType and rechargeType totals (excluding items without names)
-    Map<String, double> collectTypeTotals = {};
-    Map<String, double> rechargeTypeTotals = {};
+    Map<String, BigInt> collectTypeTotals = {};
+    Map<String, BigInt> rechargeTypeTotals = {};
 
     for (var item in collectionList) {
-      double amount = double.tryParse(item.amount ?? '0') ?? 0;
+      final amount = lydUnits(item.amount)!;
 
       // Calculate collectType totals
       if (item.collectTypeName != null &&
@@ -268,14 +269,14 @@ Future<bool> printCollectionReportPdf(
 
       // Add collectType entries
       collectTypeTotals.entries.forEach((entry) {
-        summaryData.add(
-            ['Collect Type'.tr(), entry.key, entry.value.toStringAsFixed(2)]);
+        summaryData
+            .add(['Collect Type'.tr(), entry.key, fourPlaces(entry.value)]);
       });
 
       // Add rechargeType entries
       rechargeTypeTotals.entries.forEach((entry) {
-        summaryData.add(
-            ['Recharge Type'.tr(), entry.key, entry.value.toStringAsFixed(2)]);
+        summaryData
+            .add(['Recharge Type'.tr(), entry.key, fourPlaces(entry.value)]);
       });
 
       widgets.add(pw.TableHelper.fromTextArray(
@@ -307,8 +308,7 @@ Future<bool> printCollectionReportPdf(
   widgets.add(pw.SizedBox(height: 10));
   widgets.add(pw.Align(
     alignment: isArabic ? pw.Alignment.centerRight : pw.Alignment.centerLeft,
-    child: pw.Text(
-        "${"Overall Total".tr()}: ${overallTotal.toStringAsFixed(2)}",
+    child: pw.Text("${"Overall Total".tr()}: ${fourPlaces(overallTotal)}",
         style: pw.TextStyle(
             font: ttf, fontSize: 20, fontWeight: pw.FontWeight.bold)),
   ));

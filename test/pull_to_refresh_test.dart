@@ -135,6 +135,14 @@ void main() {
         final response = handlers[endpoint] == null
             ? <String, dynamic>{'code': 0, 'data': data, 'total_amount': '0'}
             : await handlers[endpoint]!(options);
+        if (response['code'] == 403) {
+          handler.reject(DioException.badResponse(
+              statusCode: 403,
+              requestOptions: options,
+              response: Response(
+                  requestOptions: options, statusCode: 403, data: response)));
+          return;
+        }
         handler.resolve(
             Response(requestOptions: options, statusCode: 200, data: response));
       }));
@@ -550,6 +558,70 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+
+  for (final endpoint in pages['home']!.$2) {
+    testWidgets('home hides cached finances on suspension from $endpoint',
+        (tester) async {
+      await Global.storageService.setUserToken('fixture-session');
+      addTearDown(Global.storageService.removeUserToken);
+      await _pump(tester, const HomePage());
+      home.HomeBloc bloc() =>
+          tester.element(find.byType(HomePage)).read<home.HomeBloc>();
+      expect(bloc().state.userProfile?.balance, '1');
+      final lateResult = Completer<Map<String, dynamic>>();
+      final other =
+          endpoint == 'get_profile' ? 'shipping_operation' : 'get_profile';
+      handlers[other] = (_) => lateResult.future;
+      handlers[endpoint] =
+          (_) async => {'code': 403, 'msg': 'account disabled'};
+      final refresh = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Account disabled'), findsOneWidget);
+      lateResult.complete({
+        'code': 0,
+        'data': other == 'get_profile'
+            ? {'balance': '99'}
+            : [
+                {'amount': '99'}
+              ]
+      });
+      await tester.pumpAndSettle();
+      await refresh;
+      expect(bloc().state.userProfile, isNull);
+      expect(bloc().state.shippingOperationList, isEmpty);
+      expect(bloc().state.pendingTransactions, isEmpty);
+      expect(Global.storageService.getUserToken(), 'fixture-session');
+
+      // Returning to home with a temporary device error must not reveal
+      // cached balances while the profile has not yet been reauthorized.
+      await tester.pumpWidget(const SizedBox());
+      handlers.clear();
+      handlers['get_profile'] = (_) async =>
+          {'code': 403, 'msg': 'Device authorization lookup failed'};
+      await _pump(tester, const HomePage());
+      expect(find.text('Account disabled'), findsOneWidget);
+      handlers.clear();
+      revision = 2;
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(bloc().state.userProfile?.balance, '2');
+      expect(find.text('Account disabled'), findsNothing);
+      expect(Global.storageService.getUserToken(), 'fixture-session');
+
+      handlers['get_profile'] = (_) async =>
+          {'code': 403, 'msg': 'Device authorization lookup failed'};
+      final transient = tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      await transient;
+      expect(bloc().state.userProfile?.balance, '2');
+      expect(find.text('Account disabled'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets('home refresh waits for every section to finish', (tester) async {
     await _pump(tester, const HomePage());

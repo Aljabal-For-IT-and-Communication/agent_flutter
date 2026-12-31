@@ -92,12 +92,14 @@ class SalePointInfoCard extends StatelessWidget {
   final double balance;
   final String? walletBalance;
   final bool walletLoading;
+  final bool profitOnSale;
   const SalePointInfoCard({
     super.key,
     required this.item,
     required this.balance,
     this.walletBalance,
     this.walletLoading = false,
+    this.profitOnSale = false,
   });
 
   @override
@@ -197,7 +199,7 @@ class SalePointInfoCard extends StatelessWidget {
                   ? '…'
                   : walletBalance == null
                       ? 'Unavailable'.tr()
-                      : '$walletBalance ${'Points'.tr()}',
+                      : '$walletBalance ${(profitOnSale ? "LYD" : "Points").tr()}',
               valueColor: AppColors.primaryElement,
             ),
           SizedBox(height: 8.h),
@@ -207,8 +209,10 @@ class SalePointInfoCard extends StatelessWidget {
               Expanded(
                 child: _balanceChip(
                   'Balance'.tr(),
-                  '${item.indebtedness ?? 0} LYD',
-                  balance <= 300
+                  item.indebtedness == null
+                      ? 'Unavailable'.tr()
+                      : '${item.indebtedness} LYD',
+                  (double.tryParse(item.indebtedness ?? '') ?? 0) <= 300
                       ? AppColors.primaryRed
                       : AppColors.primarySuccess,
                 ),
@@ -217,7 +221,9 @@ class SalePointInfoCard extends StatelessWidget {
               Expanded(
                 child: _balanceChip(
                   'Indebtedness'.tr(),
-                  '${item.balance ?? 0} LYD',
+                  item.balance == null
+                      ? 'Unavailable'.tr()
+                      : '${item.balance} LYD',
                   balance >= 1000
                       ? AppColors.primaryRed
                       : AppColors.primarySuccess,

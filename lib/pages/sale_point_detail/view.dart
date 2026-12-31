@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/pos_finance.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/apis/sale_point.dart';
 import 'package:app/common/utils/logger.dart';
@@ -24,6 +25,8 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
   int _walletVersion = 0;
   String? _walletBalance;
   bool _walletLoading = false;
+  bool _profitOnSale = false;
+  RetrackLimit? _limit;
 
   late TextEditingController _firstName;
   late TextEditingController _middleName;
@@ -56,19 +59,43 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
     setState(() => _walletLoading = true);
     String? balance;
     try {
-      balance =
-          (await SalePointAPI.wallet(_item.id!, balanceOnly: true)).balance;
+      final wallet = await SalePointAPI.wallet(_item.id!, balanceOnly: true);
+      if (!mounted || version != _walletVersion) return;
+      balance = wallet.balance;
+      _profitOnSale = wallet.enabled;
+      if (wallet.enabled) {
+        final limit = await SalePointAPI.retrackLimit(_item.id!);
+        if (!mounted || version != _walletVersion) return;
+        if (limit != null) {
+          _applyLimit(limit);
+          return;
+        }
+      }
     } catch (_) {
-      // Never show a failed balance lookup as zero.
+      // Never show a failed balance lookup as zero, or an unverified limit.
     }
-    if (mounted && version == _walletVersion) _updateWalletBalance(balance);
+    if (mounted && version == _walletVersion) {
+      _limit = null;
+      _updateWalletBalance(balance);
+    }
+  }
+
+  void _applyLimit(RetrackLimit limit) {
+    if (!mounted || limit.pointId != _item.id || !_item.hasWalletView) return;
+    _profitOnSale = true;
+    _limit = limit;
+    _item.indebtedness = limit.credit;
+    _item.balance = limit.debt;
+    _updateWalletBalance(limit.wallet);
   }
 
   void _updateWalletBalance(String? balance) {
     if (!mounted) return;
     setState(() {
       ++_walletVersion;
+      if (balance == null) _limit = null;
       _walletBalance = balance;
+      _item.walletBalance = balance;
       _walletLoading = false;
     });
   }
@@ -78,20 +105,22 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
       return;
     }
     FocusScope.of(context).unfocus();
-    Navigator.of(context).push(MaterialPageRoute<void>(
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(
       builder: (_) => WalletHistoryPage(
         salePointId: _item.id!,
         name: _item.businessName ?? _item.firstName ?? '',
         onBalance: _updateWalletBalance,
       ),
-    ));
+    ))
+        .then((_) {
+      if (mounted && _limit != null) _refreshWallet();
+    });
   }
 
   Future<void> _refreshPoint({bool refreshDetails = false}) async {
-    await Future.wait([
-      _refreshLatestActivity(refreshDetails: refreshDetails),
-      _refreshWallet(),
-    ]);
+    await _refreshLatestActivity(refreshDetails: refreshDetails);
+    if (mounted) await _refreshWallet();
   }
 
   @override
@@ -141,6 +170,8 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
               _address.text = updated.address ?? '';
             }
           }
+          _item.balance = updated.balance;
+          _item.indebtedness = updated.indebtedness;
           _item.lastRechargeAmount = updated.lastRechargeAmount;
           _item.lastRechargeAt = updated.lastRechargeAt;
           _item.lastCollectAmount = updated.lastCollectAmount;
@@ -177,7 +208,12 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
                       balance: balance,
                       walletBalance: _walletBalance,
                       walletLoading: _walletLoading,
+                      profitOnSale: _profitOnSale,
                     ),
+                    if (_item.hasWalletView && _limit != null) ...[
+                      SizedBox(height: 10.h),
+                      RetrackBreakdown(limit: _limit!),
+                    ],
                     SizedBox(height: 16.h),
 
                     // Edit section
@@ -230,32 +266,11 @@ class _SalePointDetailPageState extends State<SalePointDetailPage> {
                         setState(() {});
                       },
                       onTransactionResult: (result) {
-                        final type = result['type'] as String?;
-                        final amount =
-                            double.tryParse(result['amount'] ?? '') ?? 0;
-                        if (amount == 0) return;
-
-                        setState(() {
-                          final currentBalance =
-                              double.tryParse(_item.balance ?? '0') ?? 0;
-                          final currentIndebtedness =
-                              double.tryParse(_item.indebtedness ?? '0') ?? 0;
-
-                          if (type == 'recharge') {
-                            _item.balance =
-                                (currentBalance + amount).toStringAsFixed(2);
-                            _item.indebtedness = (currentIndebtedness + amount)
-                                .toStringAsFixed(2);
-                          } else if (type == 'retrack') {
-                            _item.balance =
-                                (currentBalance - amount).toStringAsFixed(2);
-                            _item.indebtedness = (currentIndebtedness - amount)
-                                .toStringAsFixed(2);
-                          } else if (type == 'collect') {
-                            _item.balance =
-                                (currentBalance - amount).toStringAsFixed(2);
-                          }
-                        });
+                        if (!mounted) return;
+                        final limit = result['limit'];
+                        if (limit is RetrackLimit) _applyLimit(limit);
+                        // A retrack may use only wallet funds. A pending recharge
+                        // or collection may have changed neither credit nor debt.
                         _refreshPoint();
                       },
                     ),

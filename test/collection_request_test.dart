@@ -52,7 +52,10 @@ void main() {
                       options.queryParameters['request_id'],
                   'method': 'cash',
                   'status': 'pending',
-                  'amount': '15.00'
+                  'amount': options.data is FormData
+                      ? Map.fromEntries(
+                          (options.data as FormData).fields)['amount']
+                      : '15.00'
                 }
         }));
       }));
@@ -130,7 +133,11 @@ void main() {
     for (final agent in [22, 11]) {
       await Idempotency.getOrCreate(
           endpoint: CollectionApi.endpoint,
-          fingerprintData: {'agent': agent, 'method': 'bank'});
+          fingerprintData: {
+            'agent': agent,
+            'method': 'cash',
+            'amount': '15.00'
+          });
     }
     final id = await Idempotency.pendingForAgent(CollectionApi.endpoint, 11);
     await open(tester);
@@ -142,9 +149,146 @@ void main() {
     expect(await Idempotency.pendingForAgent(CollectionApi.endpoint, 22),
         isNotNull);
   });
+  testWidgets(
+      'a mismatched collection receipt cannot dismiss an unresolved request',
+      (tester) async {
+    final id = await Idempotency.getOrCreate(
+        endpoint: CollectionApi.endpoint,
+        fingerprintData: {'agent': 11, 'method': 'cash', 'amount': '8.00'});
+    await open(tester);
+    expect(requests.single.path, endsWith('_status'));
+    expect(find.text('Pending approval'), findsNothing);
+    expect(find.text('Check status'), findsOneWidget);
+    expect(await Idempotency.pendingForAgent(CollectionApi.endpoint, 11), id);
+  });
+
+  testWidgets(
+      'a cash retry cannot omit its proof after restart and can recheck status',
+      (tester) async {
+    final id = await Idempotency.getOrCreate(
+        endpoint: CollectionApi.endpoint,
+        fingerprintData: {
+          'agent': 11,
+          'method': 'cash',
+          'amount': '15.00',
+          'proof': 'synthetic-proof-hash'
+        });
+    HttpUtil().dio.interceptors.insert(0,
+        InterceptorsWrapper(onRequest: (options, handler) {
+      if (requests.isEmpty) {
+        requests.add(options);
+        handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'code': -1, 'msg': 'collection_not_found'}));
+      } else {
+        handler.next(options);
+      }
+    }));
+    await open(tester);
+    await tester.tap(find.text('Submit request'));
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(1));
+    expect(
+        find.textContaining('Reattach the original receipt'), findsOneWidget);
+    expect(await Idempotency.pendingForAgent(CollectionApi.endpoint, 11), id);
+    await tester.ensureVisible(find.text('Check status'));
+    await tester.tap(find.text('Check status'));
+    await tester.pumpAndSettle();
+    expect(requests.map((r) => r.path),
+        ['agent/collection_request_status', 'agent/collection_request_status']);
+    expect(find.text('Pending approval'), findsOneWidget);
+    expect(
+        await Idempotency.pendingForAgent(CollectionApi.endpoint, 11), isNull);
+  });
+  testWidgets('missing status after restart reuses the original cash request',
+      (tester) async {
+    final id = await Idempotency.getOrCreate(
+        endpoint: CollectionApi.endpoint,
+        fingerprintData: {'agent': 11, 'method': 'cash', 'amount': '7.10'});
+    HttpUtil().dio.interceptors.insert(0,
+        InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.path.endsWith('_status')) {
+        requests.add(options);
+        handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'code': -1, 'msg': 'collection_not_found'}));
+      } else {
+        handler.next(options);
+      }
+    }));
+    await open(tester);
+    expect(requests.single.queryParameters['request_id'], id);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '7.10');
+    await tester.enterText(find.byType(TextField), '٧٫١');
+    await tester.tap(find.text('Submit request'));
+    await tester.pumpAndSettle();
+    expect(requests.map((r) => r.path), [
+      'agent/collection_request_status',
+      'agent/collection_request_status',
+      'agent/collection_request_submit',
+    ]);
+    expect(requests.last.headers[Idempotency.headerName], id);
+    expect(find.text('Pending approval'), findsOneWidget);
+  });
+
+  testWidgets('missing bank request restores the original Libya transfer time',
+      (tester) async {
+    await Idempotency.getOrCreate(
+        endpoint: CollectionApi.endpoint,
+        fingerprintData: {
+          'agent': 11,
+          'method': 'bank',
+          'amount': '10.50',
+          'bank_id': '1',
+          'bank_transferred_at': '2026-11-01 01:50:00',
+          'proof': 'synthetic-proof-hash',
+        });
+    HttpUtil().dio.interceptors.insert(0,
+        InterceptorsWrapper(onRequest: (options, handler) {
+      if (options.path.endsWith('_status')) {
+        requests.add(options);
+        handler.resolve(Response(
+            requestOptions: options,
+            statusCode: 200,
+            data: {'code': -1, 'msg': 'collection_not_found'}));
+      } else {
+        handler.next(options);
+      }
+    }));
+    await open(tester, auto: true);
+    expect(requests.map((r) => r.path), [
+      'agent/collection_request_status',
+      'agent/collection_request_banks',
+    ]);
+    expect(find.text('2026-11-01 01:50:00'), findsOneWidget);
+    expect(find.text('Bank'), findsOneWidget);
+    expect(find.text('10.50'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('disabled profile cannot open request form', (tester) async {
     await open(tester, enabled: false, auto: true);
     expect(find.byType(TextField), findsNothing);
     expect(requests, isEmpty);
+  });
+
+  test(
+      'a stale restored collection cannot replace a completed request with a new ID',
+      () async {
+    final fields = {'agent': 11, 'method': 'cash', 'amount': '7.10'};
+    final id = await Idempotency.getOrCreate(
+        endpoint: CollectionApi.endpoint, fingerprintData: fields);
+    await Idempotency.clear(CollectionApi.endpoint, id);
+    await expectLater(
+        Idempotency.reserve(
+            endpoint: CollectionApi.endpoint,
+            fingerprintData: fields,
+            expectedId: id),
+        throwsStateError);
+    expect(
+        await Idempotency.pendingForAgent(CollectionApi.endpoint, 11), isNull);
   });
 }

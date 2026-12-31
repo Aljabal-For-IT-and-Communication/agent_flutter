@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/pos_finance.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/utils/utils.dart';
 import 'package:app/pages/recharge_coverage/view.dart' show showCoverageReceipt;
@@ -23,6 +24,22 @@ class BuildListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final performedBy = item.performedBy;
     final reference = item.reference;
+    if (item.funding != null) {
+      return RechargeSummary(
+        funding: item.funding!,
+        name: item.businessName ?? item.firstName,
+        phone: item.phone,
+        rechargeType: item.rechargeTypeName,
+        collectionType: item.collectTypeName,
+        requestedAt: item.createdAt,
+        assignedAgentId: item.assignedAgentId,
+        performedBy: performedBy,
+        onReceipt:
+            performedBy != null && reference != null && reference.isNotEmpty
+                ? () => showCoverageReceipt(context, reference)
+                : null,
+      );
+    }
     return GestureDetector(
       onTap: () {
         // Navigator.of(context).pushNamed(AppRoutes.MessageDetail,arguments: item);
@@ -104,6 +121,18 @@ class BuildListItem extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (item.profit != null)
+                  SizedBox(
+                      width: 170.w,
+                      child: Text(
+                          '${"Recharge profit".tr()} ${item.profit} ${"LYD".tr()}',
+                          style: TextStyle(fontSize: 12.sp))),
+                if (performedBy != null && item.assignedAgentId != null)
+                  SizedBox(
+                      width: 170.w,
+                      child: Text(
+                          '${"Assigned agent".tr()} #${item.assignedAgentId}',
+                          style: TextStyle(fontSize: 12.sp))),
                 if (performedBy != null)
                   SizedBox(
                     width: 170.w,

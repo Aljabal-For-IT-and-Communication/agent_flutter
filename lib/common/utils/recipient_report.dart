@@ -21,8 +21,8 @@ class RecipientReportFilter {
     if (startDate.isEmpty || endDate.isEmpty) return 'Please select both dates';
     try {
       final format = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
-      final start = format.parseStrict(replaceArabicNumbers(startDate));
-      final end = format.parseStrict(replaceArabicNumbers(endDate));
+      final start = format.parseStrict(replaceArabicNumbers(startDate), true);
+      final end = format.parseStrict(replaceArabicNumbers(endDate), true);
       if (!end.isAfter(start)) return 'End date must be after start date';
     } on FormatException {
       return 'Invalid report date';

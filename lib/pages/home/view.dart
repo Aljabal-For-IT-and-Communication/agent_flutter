@@ -3,7 +3,6 @@ import 'package:app/common/entities/entities.dart';
 import 'package:app/common/routes/names.dart';
 import 'package:app/common/routes/pages.dart';
 import 'package:app/common/values/values.dart';
-import 'package:app/global.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -27,12 +26,10 @@ class _HomePageState extends State<HomePage> with RouteAware {
   void initState() {
     super.initState();
     Future.delayed(Duration.zero, () {
-      context.read<HomeBloc>().add(UserProfileChanged(UserItem()));
-      if (mounted) {
-        var userProfile = Global.storageService.getUserProfile();
-        context.read<HomeBloc>().add(UserProfileChanged(userProfile));
-        Logic(context: context).init();
-      }
+      if (!mounted) return;
+      Logic(context: context)
+        ..loadCachedProfile()
+        ..init();
     });
   }
 
@@ -55,9 +52,9 @@ class _HomePageState extends State<HomePage> with RouteAware {
     // Refresh after navigation completes to avoid using a deactivated context
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final userProfile = Global.storageService.getUserProfile();
-      context.read<HomeBloc>().add(UserProfileChanged(userProfile));
-      Logic(context: context).init();
+      Logic(context: context)
+        ..loadCachedProfile()
+        ..init();
     });
   }
 
@@ -74,6 +71,29 @@ class _HomePageState extends State<HomePage> with RouteAware {
   Widget build(BuildContext context) {
     // TODO: implement build
     return BlocBuilder<HomeBloc, HomeState>(builder: (context, state) {
+      if (state.suspended) {
+        final retry = Logic(context: context).init;
+        return FormScrollView(onRefresh: retry, slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.lock_outline, size: 36),
+                const SizedBox(height: 12),
+                Text('account disabled'.tr(),
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: retry,
+                  icon: const Icon(Icons.refresh),
+                  label: Text('Retry'.tr()),
+                ),
+              ],
+            ),
+          ),
+        ]);
+      }
       return Container(
           color: AppColors.primaryBackground,
           child: FormScrollView(onRefresh: () => Logic(context: context).init(), slivers: [
