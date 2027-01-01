@@ -5,7 +5,9 @@ abstract class CollectionSalePointEvent {
 }
 
 class AgentCollectRecordListChanged extends CollectionSalePointEvent {
-  const AgentCollectRecordListChanged(this.agentCollectRecordList);
+  const AgentCollectRecordListChanged(this.agentCollectRecordList,
+      {this.archive});
+  final ArchivePeriod? archive;
 
   final List<AgentCollectRecordData> agentCollectRecordList;
 }

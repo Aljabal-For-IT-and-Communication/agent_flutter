@@ -15,7 +15,8 @@ class UserProfileChanged extends HomeEvent {
 }
 
 class ShippingOperationChanged extends HomeEvent {
-  const ShippingOperationChanged(this.shippingOperationList);
+  const ShippingOperationChanged(this.shippingOperationList, {this.archive});
+  final ArchivePeriod? archive;
 
   final List<ShippingOperationData> shippingOperationList;
 }

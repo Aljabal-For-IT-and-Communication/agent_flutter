@@ -1,7 +1,9 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'pos_finance.dart';
 import 'package:app/common/utils/date.dart';
 
 class ShippingOperationResponseEntity {
+  ArchivePeriod? archive;
   int? code;
   String? msg;
   List<ShippingOperationData>? data;
@@ -9,8 +11,13 @@ class ShippingOperationResponseEntity {
   ShippingOperationResponseEntity({this.code, this.msg, this.data});
 
   ShippingOperationResponseEntity.fromJson(Map<String, dynamic> json) {
+    archive = ArchivePeriod.parse(json['archive']);
     code = json['code'];
     msg = json['msg'];
+    if (archive?.fullyArchived == true) {
+      data = [];
+      return;
+    }
     if (json['data'] != null) {
       data = <ShippingOperationData>[];
       json['data'].forEach((v) {
@@ -163,6 +170,7 @@ class TransferCollectionRequestEntity {
 }
 
 class AgentRechargeRecordResponseEntity {
+  ArchivePeriod? archive;
   String? totalAmount;
   int? code;
   String? msg;
@@ -172,9 +180,14 @@ class AgentRechargeRecordResponseEntity {
       {this.code, this.msg, this.data, this.totalAmount});
 
   AgentRechargeRecordResponseEntity.fromJson(Map<String, dynamic> json) {
+    archive = ArchivePeriod.parse(json['archive']);
     code = json['code'];
     totalAmount = json['total_amount']?.toString();
     msg = json['msg'];
+    if (archive?.fullyArchived == true) {
+      data = [];
+      return;
+    }
     if (json['data'] != null) {
       data = <AgentRechargeRecordData>[];
       json['data'].forEach((v) {
@@ -268,6 +281,7 @@ class AgentRechargeRecordData {
 }
 
 class SuperRechargeRecordResponseEntity {
+  ArchivePeriod? archive;
   int? code;
   String? msg;
   List<SuperRechargeRecordData>? data;
@@ -275,8 +289,13 @@ class SuperRechargeRecordResponseEntity {
   SuperRechargeRecordResponseEntity({this.code, this.msg, this.data});
 
   SuperRechargeRecordResponseEntity.fromJson(Map<String, dynamic> json) {
+    archive = ArchivePeriod.parse(json['archive']);
     code = json['code'];
     msg = json['msg'];
+    if (archive?.fullyArchived == true) {
+      data = [];
+      return;
+    }
     if (json['data'] != null) {
       data = <SuperRechargeRecordData>[];
       json['data'].forEach((v) {
@@ -319,6 +338,7 @@ class SuperRechargeRecordData {
 }
 
 class ChildRechargeRecordResponseEntity {
+  ArchivePeriod? archive;
   int? code;
   String? msg;
   List<ChildRechargeRecordData>? data;
@@ -326,8 +346,13 @@ class ChildRechargeRecordResponseEntity {
   ChildRechargeRecordResponseEntity({this.code, this.msg, this.data});
 
   ChildRechargeRecordResponseEntity.fromJson(Map<String, dynamic> json) {
+    archive = ArchivePeriod.parse(json['archive']);
     code = json['code'];
     msg = json['msg'];
+    if (archive?.fullyArchived == true) {
+      data = [];
+      return;
+    }
     if (json['data'] != null) {
       data = <ChildRechargeRecordData>[];
       json['data'].forEach((v) {
@@ -370,6 +395,7 @@ class ChildRechargeRecordData {
 }
 
 class AgentCollectRecordResponseEntity {
+  ArchivePeriod? archive;
   String? totalAmount;
   int? code;
   String? msg;
@@ -379,9 +405,14 @@ class AgentCollectRecordResponseEntity {
       {this.code, this.msg, this.data, this.totalAmount});
 
   AgentCollectRecordResponseEntity.fromJson(Map<String, dynamic> json) {
+    archive = ArchivePeriod.parse(json['archive']);
     code = json['code'];
     totalAmount = json['total_amount']?.toString();
     msg = json['msg'];
+    if (archive?.fullyArchived == true) {
+      data = [];
+      return;
+    }
     if (json['data'] != null) {
       data = <AgentCollectRecordData>[];
       json['data'].forEach((v) {

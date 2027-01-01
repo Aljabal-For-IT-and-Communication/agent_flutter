@@ -1,7 +1,9 @@
 part of 'bloc.dart';
 
 class HomeState {
+  final ArchivePeriod? archive;
   const HomeState({
+    this.archive,
     this.shippingOperationList = const <ShippingOperationData>[],
     this.pendingTransactions = const <PendingTransactionData>[],
     this.page = 0,
@@ -16,6 +18,8 @@ class HomeState {
   final bool suspended;
 
   HomeState copyWith({
+    ArchivePeriod? archive,
+    bool clearArchive = false,
     List<ShippingOperationData>? shippingOperationList,
     List<PendingTransactionData>? pendingTransactions,
     int? page,
@@ -23,6 +27,7 @@ class HomeState {
     bool? suspended,
   }) {
     return HomeState(
+      archive: clearArchive ? null : archive ?? this.archive,
       shippingOperationList:
           shippingOperationList ?? this.shippingOperationList,
       pendingTransactions: pendingTransactions ?? this.pendingTransactions,

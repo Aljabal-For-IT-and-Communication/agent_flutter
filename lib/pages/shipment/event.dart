@@ -73,7 +73,9 @@ class ReportDatesChanged extends ShipmentEvent {
 
 class ReportResultChanged extends ShipmentEvent {
   const ReportResultChanged(
-      this.version, this.records, this.totalAmount, this.hasMore);
+      this.version, this.records, this.totalAmount, this.hasMore,
+      {this.archive});
+  final ArchivePeriod? archive;
   final int version;
   final List<AgentRechargeRecordData> records;
   final String totalAmount;

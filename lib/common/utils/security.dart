@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:app/common/utils/lyd.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -95,7 +96,9 @@ Future<bool> printPdf(TransferCollectionData item,
 }
 
 Future<bool> printCollectionReportPdf(
-    List<AgentCollectRecordData> collectionList) async {
+    List<AgentCollectRecordData> collectionList,
+    {ArchivePeriod? archive}) async {
+  if (archive?.fullyArchived == true) return false;
   bool isArabic = "No".tr() != "No";
 
   collectionList.sort((a, b) {
@@ -122,6 +125,14 @@ Future<bool> printCollectionReportPdf(
           style: pw.TextStyle(font: ttf, fontSize: 24))));
   widgets.add(pw.SizedBox(height: 20));
 
+  for (final heading in archive?.headings(isArabic) ?? const <String>[]) {
+    widgets.add(pw.Center(
+        child: pw.Text(heading,
+            textDirection: isArabic && !heading.startsWith(RegExp('[0-9]'))
+                ? pw.TextDirection.rtl
+                : pw.TextDirection.ltr,
+            style: pw.TextStyle(font: ttf, fontSize: 12))));
+  }
   var overallTotal = BigInt.zero;
 
   if (collectionList.isEmpty) {

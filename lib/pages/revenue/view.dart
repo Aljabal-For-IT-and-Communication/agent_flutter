@@ -122,6 +122,8 @@ class _RevenuePageState extends State<RevenuePage> {
                     ),
                     sliver: SliverToBoxAdapter(
                       child: RecipientReportControls(
+                        archive: state.archive,
+                        earliest: context.read<RevenueBloc>().earliest,
                         startDate: state.startDate,
                         endDate: state.endDate,
                         totalAmount: state.totalAmount,

@@ -10,7 +10,9 @@ class CollectionOpened extends CollectionWhatEvent {
 
 class CollectionResultChanged extends CollectionWhatEvent {
   const CollectionResultChanged(
-      this.version, this.amount, this.agentCollectRecordList);
+      this.version, this.amount, this.agentCollectRecordList,
+      {this.archive});
+  final ArchivePeriod? archive;
 
   final int version;
   final String amount;

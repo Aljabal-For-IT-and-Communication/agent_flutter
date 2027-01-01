@@ -1,3 +1,5 @@
+import 'package:app/common/entities/archive_period.dart';
+import 'package:app/common/widgets/archive_summary.dart';
 import 'package:app/common/utils/recipient_report.dart';
 import 'package:app/common/utils/utils.dart';
 import 'package:app/common/values/values.dart';
@@ -9,6 +11,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 class RecipientReportControls extends StatelessWidget {
   const RecipientReportControls(
       {super.key,
+      this.archive,
+      this.earliest,
       required this.startDate,
       required this.endDate,
       required this.totalAmount,
@@ -18,6 +22,8 @@ class RecipientReportControls extends StatelessWidget {
       required this.onSearch,
       required this.onPrint});
 
+  final ArchivePeriod? archive;
+  final DateTime? earliest;
   final String startDate, endDate, totalAmount;
   final bool isLoading, isPrinting;
   final void Function(String, String) onDatesChanged;
@@ -26,15 +32,22 @@ class RecipientReportControls extends StatelessWidget {
   void _pick(BuildContext context, bool start) {
     FocusManager.instance.primaryFocus?.unfocus();
     final format = DateFormat('yyyy-MM-dd HH:mm:ss', 'en');
-    final value = replaceArabicNumbers(start ? startDate : endDate);
+    final value = replaceArabicNumbers(start
+        ? archive?.displayStart(startDate) ?? startDate
+        : archive?.displayEnd(endDate) ?? endDate);
     final initial =
         value.isEmpty ? libyaClock() : format.parseStrict(value, true);
     DatePicker.showDateTimePicker(context,
         currentTime: initial,
+        minTime: earliest,
         locale: pickerLocaleFrom(context),
         onConfirm: (date) => onDatesChanged(
-            replaceArabicNumbers(start ? format.format(date) : startDate),
-            replaceArabicNumbers(start ? endDate : format.format(date))));
+            replaceArabicNumbers(start
+                ? format.format(date)
+                : archive?.displayStart(startDate) ?? startDate),
+            replaceArabicNumbers(start
+                ? archive?.displayEnd(endDate) ?? endDate
+                : format.format(date))));
   }
 
   @override
@@ -43,7 +56,8 @@ class RecipientReportControls extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: 4.h, bottom: 24.h),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (totalAmount.isNotEmpty) ...[
+        if (archive != null) ArchiveSummary(archive),
+        if (totalAmount.isNotEmpty && archive?.fullyArchived != true) ...[
           Container(
             padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 18.h),
             decoration: BoxDecoration(
@@ -98,7 +112,7 @@ class RecipientReportControls extends StatelessWidget {
                       ?.copyWith(fontSize: 12.sp, fontWeight: FontWeight.w500)),
               child: Text('Clear dates'.tr()),
             )
-          else
+          else if (archive?.allHistory != true)
             Text('All history'.tr(),
                 style: TextStyle(
                     fontSize: 12.sp,
@@ -115,7 +129,9 @@ class RecipientReportControls extends StatelessWidget {
                   label: (start ? 'From' : 'To').tr(),
                   semanticLabel:
                       (start ? 'Select date from' : 'Select date to').tr(),
-                  value: start ? startDate : endDate,
+                  value: start
+                      ? archive?.displayStart(startDate) ?? startDate
+                      : archive?.displayEnd(endDate) ?? endDate,
                   onTap: () => _pick(context, start)),
           ];
           if (stacked) {
@@ -137,12 +153,13 @@ class RecipientReportControls extends StatelessWidget {
             primary: true,
             onPressed: onSearch),
         SizedBox(height: 12.h),
-        _ReportAction(
-            label: 'PDF Print'.tr(),
-            icon: Icons.picture_as_pdf_outlined,
-            loading: isPrinting,
-            primary: false,
-            onPressed: onPrint),
+        if (archive?.fullyArchived != true)
+          _ReportAction(
+              label: 'PDF Print'.tr(),
+              icon: Icons.picture_as_pdf_outlined,
+              loading: isPrinting,
+              primary: false,
+              onPressed: onPrint),
       ]),
     );
   }

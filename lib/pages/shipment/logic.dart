@@ -98,6 +98,11 @@ class Logic {
         toastInfo(msg: trServerMessage(result.msg ?? 'Unable to load report'));
         return;
       }
+      if (result.archive?.fullyArchived == true) {
+        bloc.add(ReportResultChanged(request, const [], '', false,
+            archive: result.archive));
+        return;
+      }
       if (result.totalAmount == null) {
         toastInfo(msg: 'Report server update required'.tr());
         return;
@@ -113,7 +118,8 @@ class Logic {
         }
       }
       bloc.add(ReportResultChanged(
-          request, records, total, result.data!.length >= 8));
+          request, records, total, result.data!.length >= 8,
+          archive: result.archive));
     } catch (error) {
       if (!bloc.isClosed && request == bloc.recordsRequestVersion) {
         toastInfo(msg: 'Unable to load report'.tr());
@@ -129,7 +135,7 @@ class Logic {
 
   Future<void> printReport() async {
     final bloc = context.read<ShipmentBloc>();
-    if (bloc.exporting) return;
+    if (bloc.exporting || bloc.state.archive?.fullyArchived == true) return;
     final filter = _filter(bloc.state);
     final error = filter.validationError;
     if (error != null) {
@@ -174,6 +180,10 @@ class Logic {
         toastInfo(msg: trServerMessage(result.msg ?? 'Unable to print report'));
         return;
       }
+      if (result.archive?.fullyArchived == true) {
+        toastInfo(msg: result.archive!.message(isArabic));
+        return;
+      }
       if (result.totalAmount == null) {
         toastInfo(msg: 'Report server update required'.tr());
         return;
@@ -195,6 +205,7 @@ class Logic {
       final bytes = await buildRecipientReportPdf(
           title: title,
           filter: filter,
+          archive: result.archive,
           rows: rows,
           isArabic: isArabic,
           translate: (key) => labels[key] ?? key);

@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/archive_summary.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/entities/entities.dart';
@@ -113,6 +114,7 @@ class _CollectionSalePointPageState extends State<CollectionSalePointPage> {
                       child: BuildPublicAppBar(
                           title: "Point of sale collections".tr()),
                     )),
+                SliverToBoxAdapter(child: ArchiveSummary(state.archive)),
                 SliverPadding(
                     padding: EdgeInsets.symmetric(
                       vertical: 20.w,

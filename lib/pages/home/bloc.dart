@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:bloc/bloc.dart';
 import 'package:app/common/entities/entities.dart';
 
@@ -30,7 +31,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     ShippingOperationChanged event,
     Emitter<HomeState> emit,
   ) {
-    emit(state.copyWith(shippingOperationList: event.shippingOperationList));
+    emit(state.copyWith(
+        archive: event.archive,
+        clearArchive: event.archive == null,
+        shippingOperationList: event.shippingOperationList));
   }
 
   void _onPendingTransactionsChanged(

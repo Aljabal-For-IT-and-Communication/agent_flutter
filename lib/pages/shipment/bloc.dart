@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:bloc/bloc.dart';
 import 'package:app/common/entities/entities.dart';
 
@@ -7,6 +8,7 @@ part 'state.dart';
 class ShipmentBloc extends Bloc<ShipmentEvent, ShipmentState> {
   // Ignore responses from requests superseded by a refresh or filter change.
   int recordsRequestVersion = 0;
+  DateTime? earliest;
   int filterVersion = 0;
   bool recordsLoading = false;
   bool exporting = false;
@@ -25,15 +27,20 @@ class ShipmentBloc extends Bloc<ShipmentEvent, ShipmentState> {
           endDate: event.endDate,
           agentRechargeRecordList: [],
           totalAmount: '',
+          clearArchive: true,
           hasMore: true,
           isMore: false,
           isLoading: false));
     });
     on<ReportResultChanged>((event, emit) {
       if (event.version != recordsRequestVersion) return;
+      earliest = event.archive?.boundary;
       emit(state.copyWith(
           agentRechargeRecordList: event.records,
-          totalAmount: event.totalAmount,
+          totalAmount:
+              event.archive?.fullyArchived == true ? '' : event.totalAmount,
+          archive: event.archive,
+          clearArchive: event.archive == null,
           hasMore: event.hasMore,
           isMore: false,
           isLoading: false));
@@ -76,6 +83,7 @@ class ShipmentBloc extends Bloc<ShipmentEvent, ShipmentState> {
         clearAgentItem: event.agentItem == null,
         agentRechargeRecordList: [],
         totalAmount: '',
+        clearArchive: true,
         hasMore: true,
         isMore: false,
         isLoading: false));
@@ -92,6 +100,7 @@ class ShipmentBloc extends Bloc<ShipmentEvent, ShipmentState> {
         clearSalePointItem: event.salePointItem == null,
         agentRechargeRecordList: [],
         totalAmount: '',
+        clearArchive: true,
         hasMore: true,
         isMore: false,
         isLoading: false));
@@ -157,6 +166,7 @@ class ShipmentBloc extends Bloc<ShipmentEvent, ShipmentState> {
         agent: event.agent,
         agentRechargeRecordList: [],
         totalAmount: '',
+        clearArchive: true,
         hasMore: true,
         isMore: false,
         isLoading: false));

@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:bloc/bloc.dart';
 
@@ -29,7 +30,10 @@ class CollectionSalePointBloc
     AgentCollectRecordListChanged event,
     Emitter<CollectionSalePointState> emit,
   ) {
-    emit(state.copyWith(agentCollectRecordList: event.agentCollectRecordList));
+    emit(state.copyWith(
+        archive: event.archive,
+        clearArchive: event.archive == null,
+        agentCollectRecordList: event.agentCollectRecordList));
   }
 
   void _onPageChanged(

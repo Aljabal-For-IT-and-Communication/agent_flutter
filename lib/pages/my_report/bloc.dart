@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:bloc/bloc.dart';
 import 'package:app/common/entities/entities.dart';
 
@@ -62,16 +63,20 @@ class MyReportBloc extends Bloc<MyReportEvent, MyReportState> {
     SuperRechargeRecordChanged event,
     Emitter<MyReportState> emit,
   ) {
-    emit(
-        state.copyWith(superRechargeRecordList: event.superRechargeRecordList));
+    emit(state.copyWith(
+        archive: event.archive,
+        clearArchive: event.archive == null,
+        superRechargeRecordList: event.superRechargeRecordList));
   }
 
   void _onChildRechargeRecordChanged(
     ChildRechargeRecordChanged event,
     Emitter<MyReportState> emit,
   ) {
-    emit(
-        state.copyWith(childRechargeRecordList: event.childRechargeRecordList));
+    emit(state.copyWith(
+        archive: event.archive,
+        clearArchive: event.archive == null,
+        childRechargeRecordList: event.childRechargeRecordList));
   }
 
   void _onPageChanged(

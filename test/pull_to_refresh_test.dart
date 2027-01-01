@@ -671,6 +671,46 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets(
+      'agent statement shows signed opening once and replaces it on archived ranges',
+      (tester) async {
+    handlers['account_statement'] = (_) async => {
+          'code': 0,
+          'data': {'current_balance': '101'},
+          'archive': {
+            'opening_at': '2027-01-01',
+            'all_history': true,
+            'effective_start': '2027-01-01 00:00:00',
+            'opening': {
+              'pending_revenue': '-50.0001',
+              'credit_balance': '300',
+              'debt_balance': '200'
+            }
+          }
+        };
+    await _pump(tester, const AccountStatementPage());
+    final bloc = tester
+        .element(find.byType(AccountStatementPage))
+        .read<statement.AccountStatementBloc>();
+    expect(bloc.earliest, DateTime.utc(2027));
+    expect(find.text('-50.0001 LYD'), findsOneWidget);
+    await _pull(tester);
+    expect(find.text('-50.0001 LYD'), findsOneWidget);
+    bloc.add(const statement.StartDateChanged('2026-11-01 00:00:00'));
+    bloc.add(const statement.EndDateChanged('2027-01-01 00:00:00'));
+    await tester.pumpAndSettle();
+    handlers['account_statement'] = (_) async => {
+          'code': 0,
+          'data': {},
+          'archive': {'opening_at': '2027-01-01', 'fully_archived': true}
+        };
+    await _pull(tester);
+    expect(find.textContaining('01/01/2027'), findsOneWidget);
+    expect(find.text('-50.0001 LYD'), findsNothing);
+    expect(find.byType(Table), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('My Report refresh uses the selected collection report',
       (tester) async {
     await _pump(tester, const MyReportPage());

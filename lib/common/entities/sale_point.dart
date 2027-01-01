@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:app/common/utils/lyd.dart';
 import 'pos_finance.dart';
 
@@ -152,9 +153,13 @@ class AccountStatementResponseEntity {
   AccountStatementResponseEntity.fromJson(Map<String, dynamic> json) {
     code = json['code'];
     msg = json['msg'];
-    data = json['data'] != null
-        ? new AccountStatementData.fromJson(json['data'])
-        : null;
+    final period = ArchivePeriod.parse(json['archive']);
+    data = period?.fullyArchived == true
+        ? AccountStatementData()
+        : json['data'] is Map<String, dynamic>
+            ? AccountStatementData.fromJson(json['data'])
+            : null;
+    data?.archive = period;
   }
 
   Map<String, dynamic> toJson() {
@@ -169,6 +174,7 @@ class AccountStatementResponseEntity {
 }
 
 class AccountStatementData {
+  ArchivePeriod? archive;
   String? currentBalance;
   String? moneyOwedYou;
   String? moneyYouOwe;
@@ -263,8 +269,10 @@ class SalePointIdRequestEntity {
 }
 
 class SalePointWallet {
+  final ArchivePeriod? archive;
   SalePointWallet.fromJson(Map<String, dynamic> json)
-      : salePointId = json['sale_point_id'] as int,
+      : archive = ArchivePeriod.parse(json['archive']),
+        salePointId = json['sale_point_id'] as int,
         balance = readLyd(json['balance']) ??
             (throw const FormatException('Missing wallet balance')),
         enabled = json['pos_profit_on_sale'] == true,

@@ -1,4 +1,11 @@
 {
+  "annual_opening": "Opening balance",
+  "annual_credit_balance": "Purchasing credit",
+  "annual_debt_balance": "Debt",
+  "annual_pending_revenue": "Pending revenue",
+  "annual_wallet_profit": "Wallet profit",
+  "annual_wallet_refund": "Refunds",
+  "annual_wallet_gift": "Gifts",
   "cr_title": "Request Collection",
   "cr_own": "My collection request",
   "cr_cash": "Cash",

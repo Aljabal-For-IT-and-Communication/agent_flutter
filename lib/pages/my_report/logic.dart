@@ -39,18 +39,22 @@ class Logic {
             await SalePointAPI.superRechargeRecordList(params: entity);
         if (bloc.isClosed || request != bloc.recordsRequestVersion) return;
         if (result.code == 0 && result.data != null) {
-          bloc.add(SuperRechargeRecordChanged(entity.page == 0
-              ? result.data!
-              : [...state.superRechargeRecordList, ...result.data!]));
+          bloc.add(SuperRechargeRecordChanged(
+              entity.page == 0
+                  ? result.data!
+                  : [...state.superRechargeRecordList, ...result.data!],
+              archive: result.archive));
         }
       } else {
         final result =
             await SalePointAPI.superCollectRecordList(params: entity);
         if (bloc.isClosed || request != bloc.recordsRequestVersion) return;
         if (result.code == 0 && result.data != null) {
-          bloc.add(ChildRechargeRecordChanged(entity.page == 0
-              ? result.data!
-              : [...state.childRechargeRecordList, ...result.data!]));
+          bloc.add(ChildRechargeRecordChanged(
+              entity.page == 0
+                  ? result.data!
+                  : [...state.childRechargeRecordList, ...result.data!],
+              archive: result.archive));
         }
       }
     } catch (error) {

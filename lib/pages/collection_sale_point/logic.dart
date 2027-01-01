@@ -33,7 +33,8 @@ class Logic {
         final records = entity.page == 0
             ? result.data!.toList()
             : [...state.agentCollectRecordList, ...result.data!];
-        bloc.add(AgentCollectRecordListChanged(records));
+        bloc.add(
+            AgentCollectRecordListChanged(records, archive: result.archive));
       }
     } catch (error) {
       Logger.write('$error');

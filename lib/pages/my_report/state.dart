@@ -1,7 +1,9 @@
 part of 'bloc.dart';
 
 class MyReportState {
+  final ArchivePeriod? archive;
   const MyReportState({
+    this.archive,
     this.salePointList = const <SalePointData>[],
     this.agentList = const <AgentData>[],
     this.superRechargeRecordList = const <SuperRechargeRecordData>[],
@@ -30,7 +32,9 @@ class MyReportState {
   final SalePointData? salePointItem;
 
   MyReportState copyWith(
-      {List<SalePointData>? salePointList,
+      {ArchivePeriod? archive,
+      bool clearArchive = false,
+      List<SalePointData>? salePointList,
       List<AgentData>? agentList,
       List<SuperRechargeRecordData>? superRechargeRecordList,
       List<ChildRechargeRecordData>? childRechargeRecordList,
@@ -43,6 +47,7 @@ class MyReportState {
       String? agent,
       int? page}) {
     return MyReportState(
+        archive: clearArchive ? null : archive ?? this.archive,
         salePointList: salePointList ?? this.salePointList,
         agentList: agentList ?? this.agentList,
         superRechargeRecordList:

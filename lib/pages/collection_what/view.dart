@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/archive_summary.dart';
 import 'package:app/common/utils/lyd.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -128,36 +129,39 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Container(
-                            child: Text(
-                              "Total amount of money collected".tr(),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.primaryText,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16.sp,
+                          ArchiveSummary(state.archive),
+                          if (state.archive?.fullyArchived != true) ...[
+                            Container(
+                              child: Text(
+                                "Total amount of money collected".tr(),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.primaryText,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 16.sp,
+                                ),
                               ),
                             ),
-                          ),
-                          SizedBox(
-                            height: 10.h,
-                          ),
-                          Container(
-                            child: Text(
-                              (state.amount ?? '').isEmpty
-                                  ? '—'
-                                  : "${state.amount} LYD",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: AppColors.primaryGreen,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16.sp,
+                            SizedBox(
+                              height: 10.h,
+                            ),
+                            Container(
+                              child: Text(
+                                (state.amount ?? '').isEmpty
+                                    ? '—'
+                                    : "${state.amount} LYD",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: AppColors.primaryGreen,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 16.sp,
+                                ),
                               ),
                             ),
-                          ),
-                          SizedBox(
-                            height: 10.h,
-                          ),
+                            SizedBox(
+                              height: 10.h,
+                            ),
+                          ],
                           Container(
                             child: Text(
                               "What was collected".tr(),
@@ -217,6 +221,9 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                               .read<CollectionWhatBloc>()
                                               .add(StartDateChanged(""));
                                         },
+                                        minTime: context
+                                            .read<CollectionWhatBloc>()
+                                            .earliest,
                                         currentTime: initial,
                                         locale: pickerLocaleFrom(context),
                                       );
@@ -244,8 +251,11 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                   ),
                                   Container(
                                     child: Text(
-                                      replaceArabicNumbers(
-                                          state.startDate ?? ""),
+                                      replaceArabicNumbers(state.archive
+                                              ?.displayStart(
+                                                  state.startDate ?? "") ??
+                                          state.startDate ??
+                                          ""),
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: AppColors
@@ -299,6 +309,9 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                               .read<CollectionWhatBloc>()
                                               .add(EndDateChanged(""));
                                         },
+                                        minTime: context
+                                            .read<CollectionWhatBloc>()
+                                            .earliest,
                                         currentTime: initial,
                                         locale: pickerLocaleFrom(context),
                                       );
@@ -326,7 +339,11 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                                   ),
                                   Container(
                                     child: Text(
-                                      replaceArabicNumbers(state.endDate ?? ""),
+                                      replaceArabicNumbers(state.archive
+                                              ?.displayEnd(
+                                                  state.endDate ?? "") ??
+                                          state.endDate ??
+                                          ""),
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         color: AppColors
@@ -372,38 +389,49 @@ class _CollectionWhatPageState extends State<CollectionWhatPage> {
                           SizedBox(
                             height: 20.h,
                           ),
-                          GestureDetector(
-                            onTap: () async {
-                              if (!_validRange(state, allowAll: true)) return;
-                              final rows = await Logic(context: context)
-                                  .getAllTransferCollection();
-                              if (!context.mounted) return;
-                              if (rows.any((row) => lydUnits(row.amount) == null)) {
-                                toastInfo(msg: 'Unable to print report'.tr());
-                                return;
-                              }
-                              await printCollectionReportPdf(rows);
-                            },
-                            child: Container(
-                              width: 160.w,
-                              height: 46.h,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryElement,
-                                borderRadius:
-                                    BorderRadius.all(Radius.circular(8.w)),
-                              ),
-                              child: Text(
-                                "PDF Print".tr(),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppColors.primaryBackground,
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 16.sp,
+                          if (state.archive?.fullyArchived != true)
+                            GestureDetector(
+                              onTap: () async {
+                                if (!_validRange(state, allowAll: true)) return;
+                                final result = await Logic(context: context)
+                                    .getAllTransferCollection();
+                                if (!context.mounted) return;
+                                if (result?.archive?.fullyArchived == true) {
+                                  toastInfo(
+                                      msg: result!.archive!.message(
+                                          context.locale.languageCode == 'ar'));
+                                  return;
+                                }
+                                final rows = result?.data?.toList();
+                                if (rows == null ||
+                                    rows.any((row) =>
+                                        lydUnits(row.amount) == null)) {
+                                  toastInfo(msg: 'Unable to print report'.tr());
+                                  return;
+                                }
+                                await printCollectionReportPdf(rows,
+                                    archive: result?.archive);
+                              },
+                              child: Container(
+                                width: 160.w,
+                                height: 46.h,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryElement,
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(8.w)),
+                                ),
+                                child: Text(
+                                  "PDF Print".tr(),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.primaryBackground,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 16.sp,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     )),

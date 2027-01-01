@@ -1,7 +1,9 @@
 part of 'bloc.dart';
 
 class ShipmentState {
+  final ArchivePeriod? archive;
   const ShipmentState({
+    this.archive,
     this.salePointList = const <SalePointData>[],
     this.agentList = const <AgentData>[],
     this.agentRechargeRecordList = const <AgentRechargeRecordData>[],
@@ -36,7 +38,9 @@ class ShipmentState {
   final SalePointData? salePointItem;
 
   ShipmentState copyWith(
-      {String? startDate,
+      {ArchivePeriod? archive,
+      bool clearArchive = false,
+      String? startDate,
       String? endDate,
       String? totalAmount,
       bool clearAgentItem = false,
@@ -56,6 +60,7 @@ class ShipmentState {
       bool? isMore,
       int? page}) {
     return ShipmentState(
+        archive: clearArchive ? null : archive ?? this.archive,
         startDate: startDate ?? this.startDate,
         endDate: endDate ?? this.endDate,
         totalAmount: totalAmount ?? this.totalAmount,

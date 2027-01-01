@@ -37,7 +37,7 @@ class Logic {
         final records = page == 0
             ? result.data!.toList()
             : [...state.shippingOperationList, ...result.data!];
-        bloc.add(ShippingOperationChanged(records));
+        bloc.add(ShippingOperationChanged(records, archive: result.archive));
       }
     } catch (error) {
       Logger.write('$error');

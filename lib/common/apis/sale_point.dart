@@ -5,14 +5,18 @@ import 'agent_transfer.dart';
 
 class SalePointAPI {
   static Future<Map<String, dynamic>> _financialRead(
-      String endpoint, Map<String, dynamic> data) async {
+      String endpoint, Map<String, dynamic> params) async {
     final actor = Global.storageService.getUserProfile().id;
-    final response = await HttpUtil().post(endpoint, data: data);
+    final response = await HttpUtil().post(endpoint, data: params);
     if (actor != Global.storageService.getUserProfile().id) {
       throw StateError('Financial session changed');
     }
     if (response['code'] != 0) throw StateError('Financial data unavailable');
-    return response['data'] as Map<String, dynamic>;
+    final data = response['data'] as Map<String, dynamic>;
+    if (endpoint == 'agent/sale_point_wallet' && response['archive'] is Map) {
+      return {...data, 'archive': response['archive']};
+    }
+    return data;
   }
 
   static Future<SalePointResponseEntity> salePointList() async {

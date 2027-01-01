@@ -1,4 +1,11 @@
 {
+  "annual_opening": "رصيد افتتاحي",
+  "annual_credit_balance": "رصيد الشراء",
+  "annual_debt_balance": "الدين",
+  "annual_pending_revenue": "الإيراد المعلق",
+  "annual_wallet_profit": "أرباح المحفظة",
+  "annual_wallet_refund": "المبالغ المستردة",
+  "annual_wallet_gift": "الهدايا",
   "cr_title": "طلب تحصيل",
   "cr_own": "طلب تحصيلي",
   "cr_cash": "كاش",

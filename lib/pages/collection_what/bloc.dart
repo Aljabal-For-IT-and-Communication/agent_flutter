@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:bloc/bloc.dart';
 
@@ -7,6 +8,7 @@ part 'state.dart';
 class CollectionWhatBloc
     extends Bloc<CollectionWhatEvent, CollectionWhatState> {
   int recordsRequestVersion = 0;
+  DateTime? earliest;
   bool recordsLoading = false;
 
   void _invalidateRecords() {
@@ -25,7 +27,10 @@ class CollectionWhatBloc
     on<CollectionResultChanged>((event, emit) {
       // A filter edit can be queued before a completed response is applied.
       if (event.version != recordsRequestVersion) return;
+      earliest = event.archive?.boundary;
       emit(state.copyWith(
+          archive: event.archive,
+          clearArchive: event.archive == null,
           amount: event.amount,
           agentCollectRecordList: event.agentCollectRecordList));
     });
@@ -63,6 +68,8 @@ class CollectionWhatBloc
     if (event.endDate == state.endDate) return;
     _invalidateRecords();
     emit(CollectionWhatState(
-        startDate: state.startDate, endDate: event.endDate));
+        startDate: state.archive?.displayStart(state.startDate ?? '') ??
+            state.startDate,
+        endDate: event.endDate));
   }
 }

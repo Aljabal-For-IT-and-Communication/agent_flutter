@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/archive_summary.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/entities/entities.dart';
@@ -43,11 +44,12 @@ class _ShippingOperationPageState extends State<ShippingOperationPage> {
   @override
   void initState() {
     super.initState();
+    context.read<ShippingOperationBloc>()
+      ..add(const ShippingOperationChanged([]))
+      ..add(const DayChanged(""))
+      ..add(const IsMoreChanged(false));
     Future.delayed(Duration.zero, () {
       if (mounted) {
-        context.read<ShippingOperationBloc>().add(ShippingOperationChanged([]));
-        context.read<ShippingOperationBloc>().add(DayChanged(""));
-        context.read<ShippingOperationBloc>().add(IsMoreChanged(false));
         EasyLoading.show(
             indicator: CircularProgressIndicator(),
             maskType: EasyLoadingMaskType.clear,
@@ -107,6 +109,7 @@ class _ShippingOperationPageState extends State<ShippingOperationPage> {
                         title: "Shipping operations".tr(),
                       ),
                     )),
+                SliverToBoxAdapter(child: ArchiveSummary(state.archive)),
                 SliverPadding(
                     padding: EdgeInsets.symmetric(
                       vertical: 10.h,
@@ -157,6 +160,9 @@ class _ShippingOperationPageState extends State<ShippingOperationPage> {
                                         .read<ShippingOperationBloc>()
                                         .add(DayChanged(""));
                                   },
+                                      minTime: context
+                                          .read<ShippingOperationBloc>()
+                                          .earliest,
                                       currentTime: libyaClock(),
                                       locale: pickerLocaleFrom(context));
                                 },

@@ -1,3 +1,5 @@
+import 'package:app/common/entities/archive_period.dart';
+import 'package:app/common/widgets/archive_summary.dart';
 import 'package:app/common/entities/pos_finance.dart';
 import 'package:app/global.dart';
 import 'package:app/common/widgets/pos_finance.dart';
@@ -38,6 +40,7 @@ class _WalletHistoryPageState extends State<WalletHistoryPage> {
   final _entries = <WalletEntry>[];
   final _recharges = <RechargeFunding>[];
   SalePointWallet? _wallet;
+  ArchivePeriod? _annual;
   int _page = 0;
   bool _hasMoreRecharges = false;
   bool _showProfits = true;
@@ -88,6 +91,7 @@ class _WalletHistoryPageState extends State<WalletHistoryPage> {
       setState(() {
         _wallet = wallet;
         if (!more) {
+          _annual = wallet.archive;
           _entries.clear();
           _recharges.clear();
         }
@@ -108,6 +112,7 @@ class _WalletHistoryPageState extends State<WalletHistoryPage> {
         _entries.clear();
         _recharges.clear();
         _wallet = null;
+        _annual = null;
         _failed = true;
         _loading = false;
       });
@@ -145,6 +150,10 @@ class _WalletHistoryPageState extends State<WalletHistoryPage> {
                   ]),
                 ),
               ),
+            if (!_profits && _annual != null)
+              SliverToBoxAdapter(
+                  child: ArchiveSummary(_annual,
+                      showOpening: true, walletOnly: true)),
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList.builder(

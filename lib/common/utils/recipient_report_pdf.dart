@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'package:app/common/utils/recipient_report.dart';
 import 'package:app/common/utils/date.dart';
 import 'package:flutter/services.dart';
@@ -18,10 +19,14 @@ class RecipientReportRow {
 Future<Uint8List> buildRecipientReportPdf({
   required String title,
   required RecipientReportFilter filter,
+  ArchivePeriod? archive,
   required List<RecipientReportRow> rows,
   required bool isArabic,
   required String Function(String) translate,
 }) async {
+  if (archive?.fullyArchived == true) throw StateError('Archived report');
+  final start = archive?.displayStart(filter.startDate) ?? filter.startDate;
+  final end = archive?.displayEnd(filter.endDate) ?? filter.endDate;
   final font =
       pw.Font.ttf(await rootBundle.load('assets/fonts/Cairo-Regular.ttf'));
   final logo = await rootBundle.load('assets/icons/logo1.png');
@@ -92,12 +97,14 @@ Future<Uint8List> buildRecipientReportPdf({
           '${translate(filter.category == 'Agent' ? 'Agent' : 'Sales Point')}: ${filter.name}'),
       numericMetadata('Phone', filter.phone),
       pw.SizedBox(height: 8),
-      if (filter.startDate.isEmpty)
+      if (archive?.adjusted == true) pw.Text(archive!.message(isArabic)),
+      if (archive?.allHistory == true)
+        pw.Text(archive!.historyLabel(isArabic))
+      else if (start.isEmpty)
         pw.Text(translate('All history'))
       else ...[
-        numericMetadata(
-            'Select date from', replaceArabicNumbers(filter.startDate)),
-        numericMetadata('Select date to', replaceArabicNumbers(filter.endDate)),
+        numericMetadata('Select date from', replaceArabicNumbers(start)),
+        numericMetadata('Select date to', replaceArabicNumbers(end)),
       ],
       pw.Text(translate('Report times are UTC+2; end time is excluded'),
           style: const pw.TextStyle(fontSize: 8)),

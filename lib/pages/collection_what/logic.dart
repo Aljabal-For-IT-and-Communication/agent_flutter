@@ -55,7 +55,8 @@ class Logic {
             total.data!,
             loadMore
                 ? [...state.agentCollectRecordList, ...result.data!]
-                : result.data!));
+                : result.data!,
+            archive: result.archive));
       }
     } catch (error) {
       Logger.write('$error');
@@ -68,7 +69,9 @@ class Logic {
     }
   }
 
-  Future<List<AgentCollectRecordData>> getAllTransferCollection() async {
+  Future<AgentCollectRecordResponseEntity?> getAllTransferCollection() async {
+    final bloc = context.read<CollectionWhatBloc>();
+    final version = bloc.recordsRequestVersion;
     try {
       EasyLoading.show(
           indicator: CircularProgressIndicator(),
@@ -80,18 +83,15 @@ class Logic {
       entity.endDate = replaceArabicNumbers(state.endDate ?? "");
       entity.page = -1; // -1 for all records
       var result = await SalePointAPI.transferCollectionList(params: entity);
-      Logger.write("getAllTransferCollection: idk");
-      if (result.code == 0 && result.data != null) {
-        EasyLoading.dismiss();
-        Logger.write("getAllTransferCollection: ${result.data!.length}");
-        return result.data!.toList();
-      }
+      if (!bloc.isClosed &&
+          version == bloc.recordsRequestVersion &&
+          result.code == 0 &&
+          result.data != null) return result;
+    } catch (error) {
+      Logger.write('$error');
+    } finally {
       EasyLoading.dismiss();
-      return [];
-    } catch (e) {
-      EasyLoading.dismiss();
-      Logger.write("${e}");
-      return [];
     }
+    return null;
   }
 }

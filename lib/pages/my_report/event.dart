@@ -23,13 +23,17 @@ class IsMoreChanged extends MyReportEvent {
 }
 
 class SuperRechargeRecordChanged extends MyReportEvent {
-  const SuperRechargeRecordChanged(this.superRechargeRecordList);
+  const SuperRechargeRecordChanged(this.superRechargeRecordList,
+      {this.archive});
+  final ArchivePeriod? archive;
 
   final List<SuperRechargeRecordData> superRechargeRecordList;
 }
 
 class ChildRechargeRecordChanged extends MyReportEvent {
-  const ChildRechargeRecordChanged(this.childRechargeRecordList);
+  const ChildRechargeRecordChanged(this.childRechargeRecordList,
+      {this.archive});
+  final ArchivePeriod? archive;
 
   final List<ChildRechargeRecordData> childRechargeRecordList;
 }

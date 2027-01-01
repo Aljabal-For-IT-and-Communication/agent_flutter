@@ -8,6 +8,7 @@ class AccountStatementBloc
     extends Bloc<AccountStatementEvent, AccountStatementState> {
   // Ignore responses from requests superseded by a refresh or filter change.
   int recordsRequestVersion = 0;
+  DateTime? earliest;
 
   AccountStatementBloc() : super(const AccountStatementState()) {
     on<PageChanged>(_onPageChanged);
@@ -21,11 +22,17 @@ class AccountStatementBloc
     Emitter<AccountStatementState> emit,
   ) {
     if (event.version != recordsRequestVersion) return;
+    final period = event.accountStatement?.archive;
+    if (event.accountStatement != null) earliest = period?.boundary;
     emit(AccountStatementState(
       version: event.version,
       owner: event.owner,
-      startDate: event.reset ? '' : state.startDate,
-      endDate: event.reset ? '' : state.endDate,
+      startDate: event.reset
+          ? ''
+          : period?.displayStart(state.startDate ?? '') ?? state.startDate,
+      endDate: event.reset
+          ? ''
+          : period?.displayEnd(state.endDate ?? '') ?? state.endDate,
       accountStatement: event.accountStatement,
       loading: event.loading,
       failed: !event.loading && event.accountStatement == null,

@@ -1,3 +1,4 @@
+import 'package:app/common/widgets/archive_summary.dart';
 import 'package:app/common/widgets/form_scroll_view.dart';
 import 'package:app/common/entities/entities.dart';
 import 'package:app/common/routes/names.dart';
@@ -96,140 +97,145 @@ class _HomePageState extends State<HomePage> with RouteAware {
       }
       return Container(
           color: AppColors.primaryBackground,
-          child: FormScrollView(onRefresh: () => Logic(context: context).init(), slivers: [
-            SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 0.w,
-                  horizontal: 0.w,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: BuildAppBar(),
-                )),
-            SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 10.h,
-                  horizontal: 16.w,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: MenuView(),
-                )),
-            if (state.userProfile?.canRequestCollection == true)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-                sliver: SliverToBoxAdapter(
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.primaryElement,
-                      minimumSize: const Size.fromHeight(48),
+          child: FormScrollView(
+              onRefresh: () => Logic(context: context).init(),
+              slivers: [
+                SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 0.w,
+                      horizontal: 0.w,
                     ),
-                    onPressed: () => Navigator.pushNamed(context, AppRoutes.collectionRequest),
-                    icon: const Icon(Icons.receipt_long_outlined),
-                    label: Text('cr_title'.tr()),
-                  ),
-                ),
-              ),
-            // Pending Transactions section (hidden when empty)
-            if (state.pendingTransactions.isNotEmpty)
-              SliverPadding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: 0.h,
-                    horizontal: 16.w,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          child: Text(
-                            "Pending transactions".tr(),
-                            textAlign: TextAlign.left,
-                            style: TextStyle(
-                              color: AppColors.primaryText,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18.sp,
-                            ),
-                          ),
-                        ),
-                      ],
+                    sliver: SliverToBoxAdapter(
+                      child: BuildAppBar(),
+                    )),
+                SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 10.h,
+                      horizontal: 16.w,
                     ),
-                  )),
-            if (state.pendingTransactions.isNotEmpty)
-              SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 15.h,
-                  horizontal: 16.w,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final item = state.pendingTransactions[index];
-                      return BuildPendingTransactionListItem(item: item);
-                    },
-                    childCount: state.pendingTransactions.length,
-                  ),
-                ),
-              ),
-            if (state.pendingTransactions.isNotEmpty)
-              SliverToBoxAdapter(child: SizedBox(height: 10.h)),
-            // Shipping operations section
-            SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 0.h,
-                  horizontal: 16.w,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Container(
-                        child: Text(
-                          "Shipping operations".tr(),
-                          textAlign: TextAlign.left,
-                          style: TextStyle(
-                            color: AppColors.primaryText,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18.sp,
-                          ),
+                    sliver: SliverToBoxAdapter(
+                      child: MenuView(),
+                    )),
+                if (state.userProfile?.canRequestCollection == true)
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+                    sliver: SliverToBoxAdapter(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primaryElement,
+                          minimumSize: const Size.fromHeight(48),
                         ),
+                        onPressed: () => Navigator.pushNamed(
+                            context, AppRoutes.collectionRequest),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: Text('cr_title'.tr()),
                       ),
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pushNamed(
-                              context, AppRoutes.ShippingOperation);
+                    ),
+                  ),
+                // Pending Transactions section (hidden when empty)
+                if (state.pendingTransactions.isNotEmpty)
+                  SliverPadding(
+                      padding: EdgeInsets.symmetric(
+                        vertical: 0.h,
+                        horizontal: 16.w,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Container(
+                              child: Text(
+                                "Pending transactions".tr(),
+                                textAlign: TextAlign.left,
+                                style: TextStyle(
+                                  color: AppColors.primaryText,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18.sp,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )),
+                if (state.pendingTransactions.isNotEmpty)
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 15.h,
+                      horizontal: 16.w,
+                    ),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) {
+                          final item = state.pendingTransactions[index];
+                          return BuildPendingTransactionListItem(item: item);
                         },
-                        child: Container(
-                          child: Text(
-                            "More".tr(),
-                            textAlign: TextAlign.left,
-                            style: TextStyle(
-                              color: AppColors.primaryElement,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14.sp,
+                        childCount: state.pendingTransactions.length,
+                      ),
+                    ),
+                  ),
+                if (state.pendingTransactions.isNotEmpty)
+                  SliverToBoxAdapter(child: SizedBox(height: 10.h)),
+                // Shipping operations section
+                SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 0.h,
+                      horizontal: 16.w,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            child: Text(
+                              "Shipping operations".tr(),
+                              textAlign: TextAlign.left,
+                              style: TextStyle(
+                                color: AppColors.primaryText,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18.sp,
+                              ),
                             ),
                           ),
-                        ),
-                      )
-                    ],
-                  ),
-                )),
-            SliverPadding(
-                padding: EdgeInsets.symmetric(
-                  vertical: 15.h,
-                  horizontal: 16.w,
-                ),
-                sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                  (BuildContext context, int index) {
-                    ShippingOperationData item =
-                        state.shippingOperationList.elementAt(index);
-                    return BuildListItem(item: item);
-                  },
-                  childCount: state.shippingOperationList.length,
-                ))),
-            SliverToBoxAdapter(child: SizedBox(height: 16.h)),
-          ]));
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pushNamed(
+                                  context, AppRoutes.ShippingOperation);
+                            },
+                            child: Container(
+                              child: Text(
+                                "More".tr(),
+                                textAlign: TextAlign.left,
+                                style: TextStyle(
+                                  color: AppColors.primaryElement,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14.sp,
+                                ),
+                              ),
+                            ),
+                          )
+                        ],
+                      ),
+                    )),
+                if (state.archive != null)
+                  SliverToBoxAdapter(child: ArchiveSummary(state.archive)),
+                SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 15.h,
+                      horizontal: 16.w,
+                    ),
+                    sliver: SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                      (BuildContext context, int index) {
+                        ShippingOperationData item =
+                            state.shippingOperationList.elementAt(index);
+                        return BuildListItem(item: item);
+                      },
+                      childCount: state.shippingOperationList.length,
+                    ))),
+                SliverToBoxAdapter(child: SizedBox(height: 16.h)),
+              ]));
     });
   }
 }

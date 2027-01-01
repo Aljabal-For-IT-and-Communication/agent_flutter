@@ -1,7 +1,9 @@
 part of 'bloc.dart';
 
 class CollectionSalePointState {
+  final ArchivePeriod? archive;
   const CollectionSalePointState({
+    this.archive,
     this.startDate = "",
     this.endDate = "",
     this.amount = "",
@@ -18,13 +20,16 @@ class CollectionSalePointState {
   final List<AgentCollectRecordData> agentCollectRecordList;
 
   CollectionSalePointState copyWith(
-      {String? startDate,
+      {ArchivePeriod? archive,
+      bool clearArchive = false,
+      String? startDate,
       String? endDate,
       String? amount,
       bool? isMore,
       List<AgentCollectRecordData>? agentCollectRecordList,
       int? page}) {
     return CollectionSalePointState(
+      archive: clearArchive ? null : archive ?? this.archive,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       amount: amount ?? this.amount,

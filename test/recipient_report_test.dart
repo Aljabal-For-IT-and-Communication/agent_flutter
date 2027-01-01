@@ -1,3 +1,4 @@
+import 'package:app/common/entities/archive_period.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -161,6 +162,44 @@ void main() {
   });
 
   for (final kind in ['shipment', 'revenue']) {
+    testWidgets('$kind adjusts dates and blocks archived exports',
+        (tester) async {
+      final h = await _pump(tester, kind);
+      h.dates('2026-12-15 00:00:00', '2027-01-04 00:00:00');
+      await tester.pumpAndSettle();
+      respond = (_) async => {
+            'code': 0,
+            'data': [],
+            'total_amount': '0',
+            'archive': {
+              'opening_at': '2027-01-01',
+              'adjusted': true,
+              'effective_start': '2027-01-01 00:00:00',
+              'effective_end': '2027-01-04 00:00:00'
+            }
+          };
+      await tester.runAsync(h.search);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('01/01/2027'), findsOneWidget);
+      expect(h.total, '0');
+      expect(find.byIcon(Icons.picture_as_pdf_outlined), findsOneWidget);
+      h.dates('2026-10-15 00:00:00', '2026-12-25 00:00:00');
+      await tester.pumpAndSettle();
+      respond = (_) async => {
+            'code': 0,
+            'data': [
+              {'id': 1, 'amount': '100'}
+            ],
+            'archive': {'opening_at': '2027-01-01', 'fully_archived': true}
+          };
+      await tester.runAsync(h.search);
+      await tester.pumpAndSettle();
+      expect(h.total, '');
+      expect(h.rows, isEmpty);
+      expect(find.textContaining('01/01/2027'), findsOneWidget);
+      expect(find.byIcon(Icons.picture_as_pdf_outlined), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
     testWidgets(
         '$kind search, total, pagination, refresh, dates and recipient changes',
         (tester) async {
@@ -410,6 +449,12 @@ void main() {
           as Map<String, dynamic>;
       for (final kind in ['shipment', 'revenue']) {
         final bytes = await buildRecipientReportPdf(
+            archive: ArchivePeriod.parse({
+              'opening_at': '2026-01-01',
+              'adjusted': true,
+              'effective_start': '2026-01-01 00:00:00',
+              'effective_end': '2026-09-28 23:00:00'
+            }),
             title: labels[kind == 'shipment'
                 ? 'Shipments report'
                 : 'Revenue Report'] as String,

@@ -122,6 +122,8 @@ class _ShipmentPageState extends State<ShipmentPage> {
                     ),
                     sliver: SliverToBoxAdapter(
                       child: RecipientReportControls(
+                        archive: state.archive,
+                        earliest: context.read<ShipmentBloc>().earliest,
                         startDate: state.startDate,
                         endDate: state.endDate,
                         totalAmount: state.totalAmount,

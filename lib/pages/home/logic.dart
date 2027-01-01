@@ -57,7 +57,8 @@ class Logic {
       if (bloc.isClosed || request != bloc.shippingRequestVersion) return;
       if (_rejectSuspended(bloc, result.code, result.msg)) return;
       if (result.code == 0) {
-        bloc.add(ShippingOperationChanged(result.data ?? []));
+        bloc.add(ShippingOperationChanged(result.data ?? [],
+            archive: result.archive));
       } else {
         Logger.write("shippingOperationList failed: ${result.msg}");
       }

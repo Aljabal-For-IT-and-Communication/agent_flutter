@@ -5,7 +5,8 @@ abstract class ShippingOperationEvent {
 }
 
 class ShippingOperationChanged extends ShippingOperationEvent {
-  const ShippingOperationChanged(this.shippingOperationList);
+  const ShippingOperationChanged(this.shippingOperationList, {this.archive});
+  final ArchivePeriod? archive;
 
   final List<ShippingOperationData> shippingOperationList;
 }

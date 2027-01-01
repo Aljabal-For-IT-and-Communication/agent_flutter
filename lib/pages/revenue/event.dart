@@ -73,7 +73,9 @@ class ReportDatesChanged extends RevenueEvent {
 
 class ReportResultChanged extends RevenueEvent {
   const ReportResultChanged(
-      this.version, this.records, this.totalAmount, this.hasMore);
+      this.version, this.records, this.totalAmount, this.hasMore,
+      {this.archive});
+  final ArchivePeriod? archive;
   final int version;
   final List<AgentCollectRecordData> records;
   final String totalAmount;
